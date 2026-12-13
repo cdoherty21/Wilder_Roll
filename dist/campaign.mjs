@@ -1,4 +1,4 @@
-import {spine,width,bearing} from './terrain.mjs';
+import {mapDistance,trackingPoint,spine,width,bearing} from './terrain.mjs';
 import {horizon} from './horizon.mjs';
 import * as T from './vendor/three.module.min.js';
 import {campaigns,STEP,BASE} from './campaign-data.mjs';
@@ -11,7 +11,7 @@ let renderer;
 try{renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});boot();}
 catch(e){console.error(e);$('glass').insertAdjacentHTML('beforeend','<p role="alert" style="padding:14px">3D didn’t start in this browser. Try another browser with WebGL enabled.</p>');}
 function boot(){
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,1,15000);
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,1,35000);
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMappingExposure=1.20;
  let dpr=Math.min(devicePixelRatio||1,1.4);renderer.setPixelRatio(dpr);
  const h=new T.HemisphereLight(0xffefd5,0x6a8ab2,2.0);scene.add(h);
@@ -83,7 +83,7 @@ function boot(){
  }
  function fit(){
   if(s){goal.set(0,s.low+STEP*.43,0);distTo=Math.max(338,216/camera.aspect);}
-  else{goal.set(0,BASE+STEP*4.72,0);distTo=Math.max(2670,1010/camera.aspect);}
+  else{goal.set(0,BASE+STEP*4.72,0);distTo=mapDistance(key,camera.aspect);}
  }
  function resize(){const {width,height}=canvas.getBoundingClientRect();if(width<2||height<2)return;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();fit();}
  new ResizeObserver(resize).observe(canvas);
@@ -149,9 +149,9 @@ function boot(){
   if(!run&&!drag)yawTo+=dt*.075;
   if(run){
    const steps=Math.max(1,Math.ceil(dt/.03));for(let i=0;i<steps;i++)run.tick(dt/steps);
-   if(follow){const pos=run.mode==='ready'?s.start:run.pos;const [cx,cz]=spine(key,pos[1]);
+   if(follow){const pos=run.mode==='ready'?s.start:run.pos;const [cx,cz]=trackingPoint(key,pos);
     yawTo=near(yaw,bearing(key,pos)+.08);
-    goal.set(cx+(pos[0]-cx)*.55,s.low+STEP*.43+(pos[1]-s.low-STEP*.5)*.74,cz+(pos[2]-cz)*.55);}
+    goal.set(cx,s.low+STEP*.43+(pos[1]-s.low-STEP*.5)*.74,cz);}
    if(lastMode!==run.mode){
     lastMode=run.mode;if(run.mode==='won'){
      const r=saved[s.id]||={};r.done=true;r.stars=Math.max(r.stars||0,run.stars);if(!run.usedCheckpoint&&(!r.best||run.elapsed<r.best))r.best=run.elapsed;
@@ -161,7 +161,7 @@ function boot(){
    }
    drawUI();
   }
-  const f=1-Math.exp(-Math.min(dt,.13)*5.4);look.lerp(goal,f);dist+=(distTo-dist)*f;
+  const f=1-Math.exp(-Math.min(dt,.13)*5.4);look.lerp(goal,s&&key!=='tree'&&dist<550?1-Math.exp(-dt*22):f);dist+=(distTo-dist)*f;
   yaw+=(yawTo-yaw)*f;pitch+=(pitchTo-pitch)*f;zoom+=(zoomTo-zoom)*f;
   let r=dist*zoom;camera.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*r,look.y+Math.sin(pitch)*r,look.z+Math.cos(yaw)*Math.cos(pitch)*r);
   scene.fog.near=r+360;scene.fog.far=r+2350;

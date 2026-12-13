@@ -12,11 +12,13 @@ export function spine(key,y){
 }
 export function width(key,y){
  const t=Math.min(1,Math.max(0,y/1540));
- return key==='peak'?2.42-1.17*t:key==='reef'?1.73+.22*Math.cos(t*13):1.94-.42*t;
+ return key==='peak'?1.4+radius(key,y)/84:key==='reef'?1.6+radius(key,y)/84:1.94-.42*t;
 }
 export function bend(key,[x,y,z]){
  const [u,v]=spine(key,y),k=width(key,y);
- return [u+x*k,y,v+z*k];
+ if(key==='tree')return [u+x*k,y,v+z*k];
+ const d=Math.hypot(x,z)||1,scale=1.72+radius(key,y)/d;
+ return [u+x*scale,y,v+z*scale];
 }
 export function bearing(key,p){
  const [x,z]=spine(key,p[1]);
@@ -44,8 +46,8 @@ export function ground(key){
    const a=k/N*Math.PI*2,r=ranges[j];
    const x=Math.sin(a)*r,z=Math.cos(a)*r;
    const noise=Math.sin(x*.015+Math.cos(z*.014))*Math.cos(z*.011)+.26*Math.sin(z*.037+x*.031);
-   const slope=Math.max(0,Math.min(1,(r-215)/410));
-   const hills=Math.max(0,Math.min(1,(r-560)/1350));
+   const slope=Math.max(0,Math.min(1,(r-(key==='tree'?215:1860))/410));
+   const hills=Math.max(0,Math.min(1,(r-(key==='tree'?560:2160))/1350));
    const y=1.3+noise*1.1+slope*(noise*20-26)+hills*(100+67*Math.sin(a*9+r*.002)+46*Math.cos(a*5))*(snow?1.65:.7);
    vertices.push(x,y,z);
    const c=mid.clone().lerp(light,Math.min(1,.42+noise*.29+.16*Math.sin(x*.053+z*.023)));
@@ -63,4 +65,58 @@ export function ground(key){
  geo.setIndex(indices);geo.computeVertexNormals();
  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:1}));
  mesh.name='Continuous terrain';return mesh;
+}
+
+// The play rail follows the outside of a solid ridgeline or reef shelf.
+export function radius(key,y){
+ const t=Math.max(0,Math.min(1,y/1570));
+ if(key==='peak')return 1150*Math.pow(1-t,1.16)+8;
+ return 120+720*(1-t)+42*Math.cos(t*19)+24*Math.cos(t*39);
+}
+export function surface(key,a,y){
+ const r=radius(key,y);
+ const relief=key==='peak'?.84+.085*Math.cos(a*7+y*.001)+.038*Math.sin(a*15-y*.003)+.026*Math.sin(a*31+y*.01)
+ : .81+.09*Math.cos(5*a+y*.002)+.05*Math.sin(11*a-y*.006)+.025*Math.cos(17*a+y*.013);
+ const [x,z]=spine(key,y);
+ return [x+r*relief*Math.sin(a),y,z+r*relief*Math.cos(a)];
+}
+export function massif(key){
+ const peak=key==='peak',N=112,H=56,verts=[],colors=[],indices=[];
+ for(let j=0;j<=H;j++){
+  for(let k=0;k<N;k++){
+   const a=k/N*Math.PI*2,y=-42+(peak?1618:1566)*j/H;
+   const p=surface(key,a,y);
+   if(peak&&j===H){const [x,z]=spine(key,y);p[0]=x;p[2]=z;}
+   verts.push(...p);
+   const seam=Math.sin(7*a+y*.001)+.45*Math.sin(17*a+.015*y),light=.93+.11*seam;
+   let c;
+   if(peak){
+    const snowline=975+135*seam+70*Math.sin(27*a);
+    c=new T.Color(y>snowline?0xe5f5ff:y>snowline-68?0x95afc9:y>490?0x53627a:y>260?0x687875:0x496651);
+   }else c=new T.Color([0x18435c,0x206171,0x327d80,0x468f87][Math.max(0,Math.min(3,Math.floor((y+110*seam)/415)))]);
+   c.multiplyScalar(light);colors.push(c.r,c.g,c.b);
+   if(j){
+    const i=j*N+k,n=j*N+(k+1)%N;
+    indices.push(i-N,n-N,i,i,n-N,n);
+   }
+  }
+ }
+ if(!peak){
+  const [x,z]=spine(key,1524),center=verts.length/3;
+  verts.push(x,1526,z);colors.push(.12,.4,.34);
+  for(let i=0;i<N;i++)indices.push(H*N+i,H*N+(i+1)%N,center);
+ }
+ const geo=new T.BufferGeometry();
+ geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ geo.setIndex(indices);geo.computeVertexNormals();
+ const body=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94,side:T.DoubleSide}));
+ body.name=peak?'Alpine massif':'Coral reef shelf';return body;
+}
+export function mapDistance(key,aspect){
+ return key==='tree'?Math.max(2670,1010/aspect):Math.max(3240, (key==='peak'?3820:3280)/aspect);
+}
+export function trackingPoint(key,p){
+ const [x,z]=spine(key,p[1]),f=key==='tree'?.55:Math.max(0,1-74/Math.hypot(p[0]-x,p[2]-z));
+ return [x+(p[0]-x)*f,z+(p[2]-z)*f];
 }

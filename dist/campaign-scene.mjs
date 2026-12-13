@@ -1,4 +1,4 @@
-import {ground,shapeStage,spine,bearing,bend} from './terrain.mjs';
+import {massif,surface,radius,ground,shapeStage,spine,bearing,bend} from './terrain.mjs';
 import {jawGap,carrier,wheelFrame} from './drive.mjs';
 import * as T from './vendor/three.module.min.js';
 import {campaigns,polar,BASE,STEP} from './campaign-data.mjs';
@@ -41,26 +41,42 @@ export function buildBiome(key){
  const B=colors(K.bark), F=colors(K.foliage), rocks=colors(K.stone), rail=m(K.rail,.34,.12), trims=m(K.trim), green=m(K.plant), soil=m(K.ground), deep=m(K.deep), gold=glow(K.gem), good=glow(0xaef4ce,1.0), pale=sheer(cfg.accent,.31), snow=sheer(0xdffbff,.55), win=glow(0xc1ffac,1.25);
  const turf=new T.Group();S.add(turf);
  S.add(ground(key));
+ if(key!=='tree'){
+  S.add(massif(key));
+  for(let i=0;i<120;i++){
+   const a=i*137.5,p=polar(a,radius(key,0)+645+rng()*600,-18);
+   rock(p,26+rng()*65,pick(rocks),turf,.63);
+   if(key==='reef')coral(p,turf,38,45+rng()*50,pick(F),i);
+  }
+  if(key==='reef'){
+   // Fringing colonies grow from the seabed beyond the outermost rail.
+   const fans=[0xee696d,0xcb5d93,0xff954d,0x9573cb].map(c=>m(c));
+   for(let j=0;j<19;j++){
+    const a=j*137.51,r=1470+rng()*160,h=135+rng()*295;
+    const p=polar(a,r,-18),mat=fans[j%4];
+    rock(p,105,pick(rocks),turf,.94);
+    const branch=(base,angle,len,w,depth)=>{
+     const tip=add(base,polar(a+90,Math.sin(angle)*len,Math.cos(angle)*len));
+     rod(base,tip,w,w*.74,mat,turf,7);
+     rock(tip,w*.77,depth?mat:F[3],turf);
+     if(depth)for(const k of [-1,1])branch(tip,angle*.61+k*(.33+rng()*.47),len*.79,w*.66,depth-1);
+    };
+    branch(p,0,h*.36,24,4);
+   }
+  }
+ }else{
  // Interlocking buttresses penetrate the floor and continue into the first level.
- const baseR=key==='peak'?114:key==='tree'?68:74;
+ const baseR=68;
  rod([0,-16,0],[0,54,0],baseR*1.32,baseR*.76,B[1],turf,19);
  for(let j=0;j<18;j++){
   const a=j*20+rng()*8,reach=baseR+115+rng()*115;
   const corridor=cfg.stages[0].paths[0].some(p=>Math.cos(a*Math.PI/180-bearing(key,p))>.78);
   const foot=polar(a,corridor?baseR+26:reach,-7),elbow=polar(a+12,baseR+25,10+rng()*11);
-  if(key==='tree'){
    const root=polar(a-8,35,64+rng()*48);
    if(corridor)continue;
    rod(root,elbow,22,14,pick(B),turf);
    rod(elbow,foot,15,1,pick(B),turf);
    tube([root,add(elbow,[0,11,0]),foot],3,soil,turf);
-  }else if(key==='peak'){
-   rod(polar(a,44,70+rng()*70),foot,38,28,pick(rocks),turf,5);
-   rock(elbow,24+rng()*19,pick(rocks),turf,.78);
-  }else{
-   rock(elbow,24+rng()*14,pick(rocks),turf,.6);
-   coral(polar(a,reach-29,0),turf,19,22+rng()*30,F[j%4],j);
-  }
  }
  for(let j=0;j<215;j++){
   const a=j*137.51,r=205+rng()*670,p=polar(a,r,-5-Math.max(0,r-240)*.052);
@@ -68,11 +84,11 @@ export function buildBiome(key){
   if(r<600&&cfg.stages[0].paths.flat().some(q=>Math.cos(a*Math.PI/180-bearing(key,q))>.91))continue;
   rock(p,h,pick(rocks),turf,.79);
   if(j%3===0||r<330)continue;
-  if(key==='reef')coral(p,turf,19,h*1.65,pick(F),j);
-  else{
+  {
    rod(p,add(p,[0,h*2.4,0]),4,2,B[0],turf);
    for(let k=0;k<3;k++)sc('cone',add(p,[0,h*(1.1+k*.65),0]),[h*(.78-k*.15),h*1.6,h*(.78-k*.15)],F[k],turf);
   }
+ }
  }
  batch(turf);
  function rock(p,r,mat,g,stretch=1){const n=sc('ico',p,[r,r*stretch,r*(.66+rng()*.34)],mat,g);n.rotation.set(rng()*.8,rng()*6.28,rng()*.6);return n;}
@@ -115,38 +131,81 @@ export function buildBiome(key){
    if(i===9){for(let j=0;j<17;j++)rock(polar(j*137.5,rng()*33,hi-9+rng()*9),4+rng()*11,pick(F),env,.56);}
   }
   if(key==='peak'){
-   const radius=61-i*4.77, topR=61-(i+1)*4.77;
-   rod([0,lo-2,0],[0,hi+1,0],radius*.78,topR*.78,i>6?F[2]:B[i%4],env,11);
-   for(let j=0;j<9;j++){
-    const a=j*40+i*8,y=lo+10+rng()*90,p=polar(a,radius*.55,y);
-    const r=8+(10-i)*.95+rng()*4,n=rock(p,r,pick(rocks),env,1.22+rng()*.65);
-    if(i>=3||j%4===0)rock(add(p,[.5,r*1.22,1]),r*.75,F[(j%2)+2],env,.4);
-   }
-   if(i<3){for(let j=0;j<15;j++){const a=j*53+i*20,r=38+rng()*26,y=lo+3+rng()*90,p=polar(a,r,y);shelf(add(p,[0,-1,0]),env,6);
-     const h=6+rng()*7;rod(p,add(p,[0,h,0]),.9,.5,B[3],env);
-     for(let n=0;n<3;n++)sc('cone',add(p,[0,3+n*h*.24,0]),[h*(.40-.055*n),h*.55,h*(.40-.055*n)],F[(i+n)%3],env);
-   }}
-   if(i>=2&&i<=4){
-    const a=205,pts=[polar(a,46,hi),polar(a+12,50,lo+81),polar(a+8,58,lo+32),polar(a,46,lo)];
-    tube(pts,4.8,sheer(0x92d8f9,.52),env,25);tube(pts.map(p=>add(p,[1.9,0,-2])),.87,snow,env,25);
-   }
-   if(i>=4){for(let j=0;j<11;j++){const a=j*54+i*17;const p=polar(a,Math.max(19,radius*.72)+rng()*12,lo+7+rng()*92);const c=sc('cone',p,[2.8,5+rng()*7,2.6],F[2+j%2],env);c.rotation.z=(rng()-.5)*1.4;}}
-   if(i===9){sc('cone',[0,hi-4,0],[26,35,23],F[3],env);rod([8,hi-1,0],[8,hi+20,0],.82,.62,m(0xd2b792),env);sc('chip',[13,hi+16,0],[6,3.1,.7],gold,env);}
-  }
-  if(key==='reef'){
-   for(let j=0;j<9;j++){
-    const a=j*40+i*20,r=22+rng()*13,y=lo+9+rng()*90,p=polar(a,r,y);
-    rock(p,9+rng()*5,pick(rocks),env,1.4);coral(add(p,[0,3,0]),env,8+rng()*6,9+rng()*15,F[(j+i)%4],j+i*7);
-   }
-   rod([0,lo-3,0],[0,hi+2,0],20-i*.7,20-(i+1)*.7,B[i%4],env,10);
-   if(i>=3&&i<=5){for(let j=0;j<8;j++){const a=j*45+i*18,p=polar(a,43+rng()*8,lo+1);frond(p,env,a,11,40,F[0]);frond(add(p,[2,12,4]),env,a-55,7,23,green);}}
-   if(i<3){for(let j=0;j<11;j++)coral(polar(j*67+rng()*5,39+rng()*12,lo+4+rng()*88),env,7,11,pick(F),j);}
-   if(i>6){
-    for(let j=0;j<5;j++){const g=group([0,lo+12+j*9,0],env);sc('ball',[0,0,0],[4.1,1.65,1.25],F[(j+i)%4],g);sc('chip',[-3,0,0],[2.3,1.67,.6],pick(F),g);sc('ball',[2.5,.4,1],[.38,.38,.38],deep,g);
-     atmosphere.push({i,update(t){const a=t*.35+j*.4+i;g.position.set(...bend(key,[Math.sin(a)*55,lo+11+j*18+Math.sin(t*2+j)*2.1,Math.cos(a)*45]));g.rotation.y=-a;}});
+   // Rock spurs follow the same folded surface as the continuous mountain.
+   for(let j=0;j<52;j++){
+    const a=j*2.4+i*.41,y=lo+rng()*STEP,p=surface(key,a,y);
+    const size=10+rng()*Math.min(52,radius(key,y)*.075);
+    const dark=pick(rocks);
+    rock(p,size,dark,env,1.48);
+    if(y>800)rock(add(p,[0,size*.99,0]),size*.85,F[3],env,.62);
+    if(i<4){
+     for(let k=0;k<4;k++){
+      const base=surface(key,a+k*.022,y+k*3);
+      const h=22+rng()*44;
+      rod(base,add(base,[0,h,0]),2.6,1.4,B[2],env);
+      for(let tier=0;tier<3;tier++)sc('cone',add(base,[0,h*(.47+tier*.25),0]),[h*(.32-.06*tier),h*.62,h*(.32-.06*tier)],F[tier%2],env);
+     }
     }
    }
-   if(i===9){const sheen=torus([0,hi-2,0],75,1.1,surf,env,true);sc('disc',[0,hi-2,0],[74,.35,74],surf,env);atmosphere.push({i,update(t){sheen.scale.setScalar(1+Math.sin(t*1.9)*.014);}});}
+   if(i>=2&&i<=5){
+    const pts=Array.from({length:17},(_,j)=>{
+     const y=lo+STEP*j/16,a=3.4+.12*Math.sin(y*.006);
+     return add(surface(key,a,y),polar(a*180/Math.PI,8,0));
+    });
+    tube(pts,11,sheer(0x7cddff,.79),env,32);
+    tube(pts.map(p=>add(p,[4,0,-8])),2,snow,env,32);
+   }
+   if(i===9){
+    const [x,z]=spine(key,1576);
+    rod([x,1572,z],[x,1604,z],1.6,1.2,trims,env);
+    sc('chip',[x+10,1598,z],[13,7,1],gold,env);
+   }
+  }
+  if(key==='reef'){
+   const hues=[0xff686a,0xec9460,0xd45eb3,0xf6bd52,0x9f83ee,0x44ceb3].map(c=>m(c));
+   const lip=m(0xffdfaa);
+   for(let j=0;j<46;j++){
+    const a=j*2.4+i*.72,y=lo+rng()*136,p=surface(key,a,y);
+    const dye=pick(hues),size=15+rng()*20;
+    rock(p,size*1.15,pick(rocks),env,.75);
+    if(j%4===0){
+     // Horizontal table corals with pale growing edges.
+     for(let k=0;k<4;k++){
+      const q=add(p,polar(j*77+k*130,size*.65,9+k*7));
+      sc('disc',q,[size,3,size*.85],lip,env);
+      sc('disc',add(q,[0,1,0]),[size*.95,3.6,size*.81],dye,env);
+     }
+    }else if(j%4===1){
+     for(let k=0;k<6;k++){
+      const q=add(p,polar(k*60,14,0)),top=add(q,[0,22+rng()*26,0]);
+      rod(q,top,5,7,dye,env);torus(top,6,1.4,lip,env,true);
+      sc('disc',add(top,[0,.18,0]),[5,.45,5],deep,env);
+     }
+    }else{
+     const h=45+rng()*46;
+     for(const k of [-1,0,1]){
+      const fork=add(p,polar(a*57+k*65,21,h*.36));
+      rod(p,fork,7,4,dye,env);
+      coral(fork,env,30,h*.69,dye,j+k);
+     }
+    }
+   }
+   const shoal=group([0,0,0],env);
+   for(let j=0;j<9;j++){
+    const fish=group([(rng()-.5)*67,rng()*26,rng()*16],shoal);
+    sc('ball',[0,0,0],[5,2.5,1.4],hues[j%2],fish);
+    sc('chip',[-5,0,0],[2,2.6,.55],lip,fish);
+    sc('ball',[3,1,.9],[.48,.48,.48],deep,fish);
+   }
+   atmosphere.push({i,update(t){
+    const a=t*.13+i*2.4,y=lo+55+9*Math.sin(t*.83);
+    shoal.position.set(...bend(key,[Math.sin(a)*44,y,Math.cos(a)*44]));shoal.rotation.y=a;
+   }});
+   if(i===9){
+    const [x,z]=spine(key,hi);
+    sc('disc',[x,hi+12,z],[440,.38,440],surf,env);
+    for(let n=0;n<6;n++)torus([x,hi+13,z],95+n*53,1.1,surf,env,true);
+   }
   }
   if(key==='tree'){
    // Paired boughs fan out between successive turns of the tracks.
@@ -173,22 +232,10 @@ export function buildBiome(key){
      for(let k=0;k<6;k++)rock(add(end,[(rng()-.5)*23,rng()*14,(rng()-.5)*23]),9+rng()*10,pick(F),env,.48);
     }
    }
-  }else if(key==='peak'){
-   for(let j=0;j<5;j++){
-    const a=i*83+j*72,r=44-i*2.7;
-    const p=polar(a,r*.53,lo-13),q=polar(a+16,r,lo+100+rng()*57);
-    rod(p,q,r*.61,2,pick(rocks),env,5);
-    if(i>=3)rod(add(q,[0,-32,0]),add(q,[0,6,0]),r*.23,.35,F[3],env,5);
-   }
-  }else{
-   for(let k=0;k<2;k++){
-    const a=i*106+k*168;
-    const arch=[polar(a,9,lo+8),polar(a,49,lo+48),polar(a+18,57,lo+99),polar(a+28,10,hi-4)];
-    tube(arch,8,F[(i+k)%4],env,28);
-    coral(arch[2],env,20,37,F[(i+k+1)%4],i);
-   }
   }
-  batch(env);shapeStage(env,key);
+  batch(env);
+  if(key==='tree')shapeStage(env,key);
+
 
  }
  for(const part of S.children)part.userData.terrain=true;
@@ -197,7 +244,7 @@ export function buildBiome(key){
  const outlines=cfg.stages.map(s=>{
   const layer=group([0,0,0],S);
   s.paths.forEach((p,i)=>{
-   tube(p,1.32,rail,layer,22);
+   tube(p,key==='tree'?1.32:2.65,rail,layer,p.length>10?88:32);
    if(!s.gates[i])return;
    const start=p.at(-1),end=s.exits[i];
    rod(start,end,.95,.95,trims,layer);
@@ -218,7 +265,7 @@ export function buildBiome(key){
   for(const k of [-1,1])tube(pts.map(({A,d})=>add(add(A,d,k),[0,-1.54,0])),.58,rail,layer,count+12);
   tube(pts.map(({A})=>add(A,[0,-2.1,0])),.69,trims,layer,count+12);
   for(let j=4;j<pts.length-1;j+=8){const {A,d}=pts[j];rod(add(add(A,d,-1.35),[0,-2.15,0]),add(add(A,d,1.35),[0,-2.15,0]),.52,.52,trims,layer,6);
-   const [cx,cz]=spine(key,A[1]-8),inn=[mix(A[0],cx,.81),A[1]-8,mix(A[2],cz,.81)];rod(add(A,[0,-2.1,0]),inn,.44,.72,trims,layer,7);
+   const [cx,cz]=spine(key,A[1]-8),inn=[mix(A[0],cx,key==='tree'?.81:.5),A[1]-8,mix(A[2],cz,key==='tree'?.81:.5)];rod(add(A,[0,-2.1,0]),inn,.44,.72,trims,layer,7);
   }
  }
  function makeGate(g,i,s,layer){

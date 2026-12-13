@@ -1,10 +1,10 @@
-import {bend,width} from './terrain.mjs';
+import {bend,width,radius} from './terrain.mjs';
 import {mix} from './trail.mjs';
 export const STEP=154, BASE=12;
 const nameData={
  tree:['Redwood','The forest floor to the highest needles',0xffcf85,0x78ac6c],
- peak:['Alpine','The valley floor to the summit',0xc5ecff,0x8dbad7],
- reef:['Ocean','The seabed to the sunlit surface',0x9ff3dc,0x6ecdc8]
+ peak:['Alpine Mountain','The pine foothills to the snowy summit',0xc5ecff,0x8dbad7],
+ reef:['Coral Reef','The reef floor to the sunlit shallows',0x9ff3dc,0x6ecdc8]
 };
 const drives={F:'tap',R:'wheel',M:'pump',P:'lift',S:'pump',W:'catch',L:'balance',N:'wheel',
  I:'lift',G:'catch',V:'balance',C:'tap',T:'pump',A:'wheel',
@@ -123,7 +123,7 @@ export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=
    const route=j===1&&i%2===0?coil(prev,at,Math.sign(a-prev[0])):rail(prev,at,7+((i*3+j*7)%12));paths.push(route);
    const outNext=knots[j+1]?.[0]??finish[0],sign=Math.sign(outNext-a)||1;
    const drive=drives[c],nextHeight=knots[j+1]?.[2]??100;
-   const out=[a+sign*Math.min(19,Math.abs(outNext-a)*.48),r+(j%2?5:2),low+STEP*nextHeight/100+(j===0&&i%2===0?12:4)];
+   const out=[a+sign*Math.min(key==='tree'?19:2050/(radius(key,at[2])+120),Math.abs(outNext-a)*.48),r+(j%2?5:2),low+STEP*nextHeight/100+(j===0&&i%2===0?12:4)];
    const spread=.17-i*.011;
 
    const pos=route.at(-1),exit=polar(...out),delta=vector(pos,exit).map(n=>n*2);
