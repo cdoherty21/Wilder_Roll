@@ -1,0 +1,130 @@
+import {Run,clamp,add,move} from './trail.mjs';
+
+// A single clutch drives all stations, including the ones ahead of the marble.
+export function wheelFrame(g){
+ const [dx,dy,dz]=g.delta.map(x=>x/4);
+ const h=Math.hypot(dx,dz);
+ return {radius:Math.hypot(h,dy),yaw:Math.atan2(-dz,dx),angle:Math.atan2(-dy,-h)};
+}
+export function carrier(p,g,x){
+ if(g.drive!=='wheel')return add(p,g.delta,x);
+ const {radius,yaw,angle}=wheelFrame(g),a=angle+Math.PI*2*x;
+ const u=radius*Math.cos(a);
+ return add(add(p,g.delta,.25),[u*Math.cos(yaw),radius*Math.sin(a),-u*Math.sin(yaw)]);
+}
+export function launchPath(p,q,f){
+ const v=move(p,q,f);
+ v[1]+=(q[1]-p[1]+24)*f*(1-f);
+ return v;
+}
+export class Machine extends Run{
+ constructor(cfg){
+  super(cfg);
+  const roll=this.arcs.reduce((t,a)=>t+clamp(a.length/cfg.speed,1.22,3.75),0);
+  const budget={wheel:3.7,lift:1.6,pump:1.35,balance:2.1,tap:2.3,catch:2.55};
+  this.target=Math.ceil(roll+cfg.gates.reduce((t,g)=>t+budget[g.drive],0));
+ }
+ get stars(){return this.mode!=='won'?0:this.usedCheckpoint?1:this.elapsed<=this.target?3:2;}
+ reset(){
+  super.reset();this.down=false;this.boarded=false;this.flight=null;this.shutter=0;
+  this.axes=this.cfg.gates.map((g,i)=>({
+   x:['wheel','tap','catch'].includes(g.drive)?(this.axes?.[i].x??i*.23%1):0,
+   v:0,pulse:0
+  }));
+ }
+ get rollingGate(){return this.mode==='travel'&&this.cfg.shutters[this.segment];}
+ get progress(){return this.age/clamp(this.arcs[this.segment].length/this.cfg.speed,1.22,3.75);}
+ get approaching(){return this.rollingGate&&this.progress<.55;}
+ get axis(){return this.axes[this.segment]}
+ get phase(){return this.flight?this.flight.age/.95:this.axis?.x||0}
+ get window(){
+  if(this.mode!=='gate')return false;
+  if(this.waiting)return false;
+  const [a,b]=this.band;return this.phase>=a&&this.phase<=b;
+ }
+ get waiting(){return this.mode==='gate'&&!this.boarded&&!['tap','catch'].includes(this.gate.drive);}
+ get band(){return this.flight?[.48+this.cfg.index*.017,.94-this.cfg.index*.008]:this.gate.good}
+ press(){
+  if(this.down||this.mode==='fall')return;
+  if(this.mode!=='gate'&&this.mode!=='travel')super.press();
+  this.down=this.held=true;
+  for(const a of this.axes)a.pulse=1;
+  if(this.mode!=='gate')return;
+  if(this.gate.drive==='wheel'){
+   if(this.window)this.pass();
+   return;
+  }
+  if(this.flight){
+   if(this.flight.caught)return;
+   if(this.window)this.flight.caught=true;
+   else this.fail('Catch on the second green flash.');
+  }else if(['tap','catch'].includes(this.gate.drive)){
+   if(!this.window)this.fail('Wait for the ring to flash green.');
+   else this.flight={age:0,caught:this.gate.drive==='tap'};
+  }
+ }
+ release(cancel=false){
+  if(!this.down)return;
+  this.down=this.held=false;
+  if(this.mode!=='gate')return;
+  if(cancel||this.waiting)return;
+  if(['lift','pump','balance'].includes(this.gate.drive)){
+   if(this.window)this.pass();
+   else if(this.phase>this.band[1])this.fail('Release as the platform reaches the rail.');
+  }
+ }
+ pass(){
+  super.pass();this.flight=null;this.boarded=false;this.held=this.down;
+  if(!this.cfg.checkpointAt)this.checkpoint=0;
+ }
+ fail(reason){super.fail(reason);this.down=false;this.flight=null;this.boarded=false;}
+ tick(dt){
+  dt=Math.min(dt,.05);
+  if(!Number.isFinite(dt)||dt<=0)return;
+  this.shutter=clamp(this.shutter+dt*(this.down?4:-5));
+  this.axes.forEach((a,i)=>{
+   const g=this.cfg.gates[i];
+   a.pulse=Math.max(0,a.pulse-dt*3);
+   if(['tap','catch','wheel'].includes(g.drive)){
+    const previous=a.x;
+    a.x=(a.x+dt/g.period)%1;
+    if(g.drive==='wheel'&&this.mode==='gate'&&this.segment===i&&a.x<previous)this.boarded=true;
+   }else if(g.drive==='balance'){
+    a.v+=(this.down?2.5:-1.85)*dt;
+    a.v*=Math.exp(-dt*3.6);a.x=clamp(a.x+a.v*dt);
+    if(!a.x||a.x===1)a.v=0;
+   }else{
+    const speed=g.drive==='pump'?.50:.39;
+    a.x=clamp(a.x+dt*(this.down?speed:-.74),0,.78);
+   }
+  });
+  if(this.mode!=='gate'){
+   const crossing=this.approaching;
+   super.tick(dt);
+   if(crossing&&!this.approaching&&this.shutter<.85){
+    this.fail('The arch was closed. Hold to lift it before the marble reaches it.');
+    return;
+   }
+   this.held=this.down;
+   if(this.mode==='gate')this.boarded=this.axis.x<.018;
+   return;
+  }
+  this.elapsed+=dt;this.age+=dt;
+  const g=this.gate,p=this.cfg.paths[this.segment].at(-1);
+  if(this.waiting){
+   if(g.drive!=='wheel'&&this.phase<=.01)this.boarded=true;
+   return;
+  }
+  if(this.flight){
+   this.flight.age+=dt;
+   const f=clamp(this.phase);
+   this.pos=launchPath(p,this.cfg.exits[this.segment],f);
+   if(f===1)this.flight.caught?this.pass():this.fail('The catch missed. Press again as the marble descends.');
+  }else if(g.drive==='wheel'){
+   if(this.boarded)this.pos=carrier(p,g,this.phase);
+  }else if(!['tap','catch'].includes(g.drive)){
+   this.pos=carrier(p,g,this.phase);
+   if(this.phase>.76)this.fail('The carrier overshot the rail. Release on green.');
+  }
+ }
+}

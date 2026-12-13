@@ -1,6 +1,7 @@
+import {carrier,wheelFrame,launchPath} from './drive.mjs';
 import * as T from './vendor/three.module.min.js';
 import {campaigns,polar,BASE,STEP} from './campaign-data.mjs';
-import {sample,add} from './trail.mjs';
+import {sample,add,pointAt,mix} from './trail.mjs';
 const V=p=>new T.Vector3(...p);
 const shape={ico:new T.IcosahedronGeometry(1,1),chip:new T.IcosahedronGeometry(1,0),ball:new T.SphereGeometry(1,21,15),disc:new T.CylinderGeometry(1,1,1,32),cone:new T.ConeGeometry(1,1,7),box:new T.BoxGeometry(1,1,1)};
 const m=(c,r=.75,met=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:met,flatShading:r>.53});
@@ -37,6 +38,7 @@ export function buildBiome(key){
  let seed={tree:406,peak:821,reef:813}[key];const rng=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  const pick=a=>a[Math.floor(rng()*a.length)], colors=ks=>ks.map(c=>m(c));
  const B=colors(K.bark), F=colors(K.foliage), rocks=colors(K.stone), rail=m(K.rail,.34,.12), trims=m(K.trim), green=m(K.plant), soil=m(K.ground), deep=m(K.deep), gold=glow(K.gem), good=glow(0xaef4ce,1.0), pale=sheer(cfg.accent,.31), snow=sheer(0xdffbff,.55), win=glow(0xc1ffac,1.25);
+ const signal=new T.MeshBasicMaterial({color:0x50ff92,depthTest:false,depthWrite:false,transparent:true});
  const turf=new T.Group();S.add(turf);
  sc('disc',[0,-5,0],[101,12,91],soil,turf);sc('disc',[0,-13,0],[96,9,86],deep,turf);
  for(let j=0;j<34;j++){
@@ -69,7 +71,7 @@ export function buildBiome(key){
    }
    for(let j=0;j<5;j++){
     const a=[s.start,s.end].map(p=>Math.atan2(p[0],p[2])*180/Math.PI)[j%2]+64+j*51;
-    const y=lo+13+rng()*47,r=33+rng()*17+(i<2?13:0),tip=polar(a,r,y+(i<2?-7:8));
+    const y=lo+13+rng()*88,r=33+rng()*17+(i<2?13:0),tip=polar(a,r,y+(i<2?-7:8));
     const origin=polar(a,r1-2,y-5);
     rod(origin,polar(a,r*.73,y+2),4.7,2.8,B[j%4],env);rod(polar(a,r*.73,y+2),tip,2.8,.55,B[(j+1)%4],env);
     if(i>=3||j%3===0){for(let n=0;n<(i>6?5:3);n++)rock(add(tip,[(rng()-.5)*12,rng()*7,(rng()-.5)*13]),5+rng()*7,pick(F),env,.48);}
@@ -77,7 +79,7 @@ export function buildBiome(key){
    }
    if(i===0){for(let j=0;j<9;j++){const a=j*40,mid=polar(a,50,20+rng()*7),tip=polar(a,81-rng()*12,4);rod(polar(a,21,lo+18),mid,8,5,pick(B),env);rod(mid,tip,5,.5,pick(B),env);}}
    for(let j=0;j<13;j++){
-    const a=rng()*360,y=lo+4+rng()*51,p=polar(a,r0+rng()*6,y),cap=add(p,[0,2.5,0]);
+    const a=rng()*360,y=lo+4+rng()*98,p=polar(a,r0+rng()*6,y),cap=add(p,[0,2.5,0]);
     if((i+j)%3===0){rod(p,cap,1,.8,B[2],env);sc('ball',cap,[3.8,1.5,3.6],(j%2)?green:trims,env);}
     else frond(p,env,a,6+rng()*3,3+rng()*3,pick(F));
    }
@@ -87,32 +89,32 @@ export function buildBiome(key){
    const radius=61-i*4.77, topR=61-(i+1)*4.77;
    rod([0,lo-2,0],[0,hi+1,0],radius*.78,topR*.78,i>6?F[2]:B[i%4],env,11);
    for(let j=0;j<9;j++){
-    const a=j*40+i*8,y=lo+10+rng()*44,p=polar(a,radius*.55,y);
+    const a=j*40+i*8,y=lo+10+rng()*90,p=polar(a,radius*.55,y);
     const r=8+(10-i)*.95+rng()*4,n=rock(p,r,pick(rocks),env,1.22+rng()*.65);
     if(i>=3||j%4===0)rock(add(p,[.5,r*1.22,1]),r*.75,F[(j%2)+2],env,.4);
    }
-   if(i<3){for(let j=0;j<15;j++){const a=j*53+i*20,r=38+rng()*26,y=lo+3+rng()*50,p=polar(a,r,y);shelf(add(p,[0,-1,0]),env,6);
+   if(i<3){for(let j=0;j<15;j++){const a=j*53+i*20,r=38+rng()*26,y=lo+3+rng()*90,p=polar(a,r,y);shelf(add(p,[0,-1,0]),env,6);
      const h=6+rng()*7;rod(p,add(p,[0,h,0]),.9,.5,B[3],env);
      for(let n=0;n<3;n++)sc('cone',add(p,[0,3+n*h*.24,0]),[h*(.40-.055*n),h*.55,h*(.40-.055*n)],F[(i+n)%3],env);
    }}
    if(i>=2&&i<=4){
-    const a=205,pts=[polar(a,46,hi),polar(a+12,50,lo+45),polar(a+8,58,lo+18),polar(a,54,lo)];
+    const a=205,pts=[polar(a,46,hi),polar(a+12,50,lo+81),polar(a+8,58,lo+32),polar(a,46,lo)];
     tube(pts,4.8,sheer(0x92d8f9,.52),env,25);tube(pts.map(p=>add(p,[1.9,0,-2])),.87,snow,env,25);
    }
-   if(i>=4){for(let j=0;j<11;j++){const a=j*54+i*17;const p=polar(a,Math.max(19,radius*.72)+rng()*12,lo+7+rng()*46);const c=sc('cone',p,[2.8,5+rng()*7,2.6],F[2+j%2],env);c.rotation.z=(rng()-.5)*1.4;}}
+   if(i>=4){for(let j=0;j<11;j++){const a=j*54+i*17;const p=polar(a,Math.max(19,radius*.72)+rng()*12,lo+7+rng()*92);const c=sc('cone',p,[2.8,5+rng()*7,2.6],F[2+j%2],env);c.rotation.z=(rng()-.5)*1.4;}}
    if(i===9){sc('cone',[0,hi-4,0],[26,35,23],F[3],env);rod([8,hi-1,0],[8,hi+20,0],.82,.62,m(0xd2b792),env);sc('chip',[13,hi+16,0],[6,3.1,.7],gold,env);}
   }
   if(key==='reef'){
    for(let j=0;j<9;j++){
-    const a=j*40+i*20,r=22+rng()*13,y=lo+9+rng()*44,p=polar(a,r,y);
+    const a=j*40+i*20,r=22+rng()*13,y=lo+9+rng()*90,p=polar(a,r,y);
     rock(p,9+rng()*5,pick(rocks),env,1.4);coral(add(p,[0,3,0]),env,8+rng()*6,9+rng()*15,F[(j+i)%4],j+i*7);
    }
    rod([0,lo-3,0],[0,hi+2,0],20-i*.7,20-(i+1)*.7,B[i%4],env,10);
    if(i>=3&&i<=5){for(let j=0;j<8;j++){const a=j*45+i*18,p=polar(a,43+rng()*8,lo+1);frond(p,env,a,11,40,F[0]);frond(add(p,[2,12,4]),env,a-55,7,23,green);}}
-   if(i<3){for(let j=0;j<11;j++)coral(polar(j*67+rng()*5,39+rng()*12,lo+4+rng()*45),env,7,11,pick(F),j);}
+   if(i<3){for(let j=0;j<11;j++)coral(polar(j*67+rng()*5,39+rng()*12,lo+4+rng()*88),env,7,11,pick(F),j);}
    if(i>6){
     for(let j=0;j<5;j++){const g=group([0,lo+12+j*9,0],env);sc('ball',[0,0,0],[4.1,1.65,1.25],F[(j+i)%4],g);sc('chip',[-3,0,0],[2.3,1.67,.6],pick(F),g);sc('ball',[2.5,.4,1],[.38,.38,.38],deep,g);
-     atmosphere.push({i,update(t){const a=t*.35+j*.4+i;g.position.set(Math.sin(a)*55,lo+11+j*10+Math.sin(t*2+j)*2.1,Math.cos(a)*45);g.rotation.y=-a;}});
+     atmosphere.push({i,update(t){const a=t*.35+j*.4+i;g.position.set(Math.sin(a)*55,lo+11+j*18+Math.sin(t*2+j)*2.1,Math.cos(a)*45);g.rotation.y=-a;}});
     }
    }
    if(i===9){const sheen=torus([0,hi-2,0],75,1.1,surf,env,true);sc('disc',[0,hi-2,0],[74,.35,74],surf,env);atmosphere.push({i,update(t){sheen.scale.setScalar(1+Math.sin(t*1.9)*.014);}});}
@@ -121,17 +123,29 @@ export function buildBiome(key){
  }
  const overview=new T.Group();S.add(overview);
  const mins=cfg.stages.map(s=>s.start);
- tube([...mins,cfg.stages.at(-1).end].map(([x,y,z])=>[x*.94,y,z*.94]),.83,sheer(cfg.accent,.50),overview,104);
+ const outlines=cfg.stages.map(s=>{
+  const layer=group([0,0,0],S);
+  s.paths.forEach((p,i)=>{
+   tube(p,1.32,rail,layer,22);
+   if(!s.gates[i])return;
+   const start=p.at(-1),end=s.exits[i];
+   rod(start,end,.95,.95,trims,layer);
+   sc('disc',start,[4,3,4],gold,layer);
+   torus(end,3.6,.7,green,layer,true);
+  });
+  batch(layer);return layer;
+ });
  for(let i=0;i<10;i++)sc('ball',mins[i],[2.8,2.8,2.8],gold,overview);
  sc('ball',cfg.stages.at(-1).end,[3.8,3.8,3.8],win,overview);
  function path(p,layer,part){
-  const pts=Array.from({length:30},(_,j)=>{
-   const t=j/29,A=sample(p,t),a=sample(p,t-.012),b=sample(p,t+.012);
+  const count=p.length>10?110:30;
+  const pts=Array.from({length:count},(_,j)=>{
+   const t=j/(count-1),A=sample(p,t),a=sample(p,t-.012),b=sample(p,t+.012);
    const x=b[2]-a[2],z=a[0]-b[0],l=Math.hypot(x,z)||1;
    return {A,d:[x/l*1.70,0,z/l*1.70]};
   });
-  for(const k of [-1,1])tube(pts.map(({A,d})=>add(add(A,d,k),[0,-1.54,0])),.58,rail,layer,38);
-  tube(pts.map(({A})=>add(A,[0,-2.1,0])),.69,trims,layer,38);
+  for(const k of [-1,1])tube(pts.map(({A,d})=>add(add(A,d,k),[0,-1.54,0])),.58,rail,layer,count+12);
+  tube(pts.map(({A})=>add(A,[0,-2.1,0])),.69,trims,layer,count+12);
   for(let j=4;j<pts.length-1;j+=8){const {A,d}=pts[j];rod(add(add(A,d,-1.35),[0,-2.15,0]),add(add(A,d,1.35),[0,-2.15,0]),.52,.52,trims,layer,6);
    const inn=[A[0]*.77,A[1]-5,A[2]*.77];rod(add(A,[0,-2.1,0]),inn,.44,.72,trims,layer,7);
   }
@@ -159,9 +173,50 @@ export function buildBiome(key){
    sc('chip',[0,0,0],[4.6,1.2,3.8],type==='rocker'?trims:green,pivot);
    if(type==='snow')for(let j=0;j<5;j++)sc('cone',[-3+j*1.5,3.5,0],[.7,3.9,.75],rail,pivot).rotation.x=Math.PI;
   }
-  if(g.type==='hold'){tube([add(at,[0,0,-.9]),add(to,[0,0,-.9])],.22,pale,layer,10);}
-  else{const points=Array.from({length:9},(_,j)=>{const t=j/8;return at.map((x,k)=>x+(to[k]-x)*t+(k===1?Math.sin(t*Math.PI)*4:0));});tube(points,.2,pale,layer,13);}
-  return {at,to,pivot,target};
+  const rotor=group(add(at,[0,-4,0]),layer);
+  const axle=group([0,0,0],rotor);
+  rotor.rotation.y=Math.atan2(at[0],at[2]);
+  const wheel=g.drive==='wheel'?wheelFrame(g):null;
+  if(wheel){
+   rotor.position.copy(V(add(add(at,g.delta,.25),[0,-2,0])));
+   rotor.rotation.y=wheel.yaw;
+   axle.position.z=3;
+  }
+  const size=wheel?.radius||3.6;
+  const buckets=[];
+  if(g.drive==='pump'){
+   for(let k=0;k<4;k++){
+    const tray=group(at,layer);
+    sc('disc',[0,0,0],[3.4,.85,3.4],trims,tray);
+    torus([0,.5,0],3.2,.42,rail,tray,true);buckets.push(tray);
+   }
+  }
+  if(wheel){
+   torus([0,0,-3],size*.72,.6,trims,axle);
+   torus([0,.6,0],3.6,.6,rail,pivot,true);
+  }
+  torus([0,0,-3],size,.55,rail,axle);
+  for(let n=0;n<8;n++){
+   const theta=n*Math.PI/4,tip=[size*Math.cos(theta),size*Math.sin(theta),-3];
+   rod([0,0,-3],tip,.25,.34,trims,axle);
+   sc('box',tip,[.82,.82,.72],n===0?gold:rail,axle).rotation.z=theta;
+  }
+  sc('ball',[0,0,-3],[1.4,1.4,1.4],gold,axle);
+  const catcher=group(add(to,[0,-2,0]),layer);
+  if(g.drive==='catch'){
+   for(const k of [-1,1])sc('chip',[k*2,0,0],[3,.7,3],green,catcher).rotation.z=k*.28;
+  }
+  const jump=['tap','catch'].includes(g.drive);
+  const points=Array.from({length:19},(_,j)=>{
+   const f=j/18,v=jump?launchPath(at,to,f):carrier(at,g,f/2);
+   return v;
+  });
+  if(jump)points.forEach((v,j)=>{if(j%2)sc('ball',v,[.36,.36,.36],pale,layer);});
+  else if(!wheel){
+   for(const sign of [-1,1])tube(points.map(v=>add(v,[sign*2,-2,0])),.37,trims,layer,24);
+   if(g.drive==='pump')points.forEach((v,j)=>{if(j%3===0)rod(add(v,[-2,-2,0]),add(v,[2,-2,0]),.45,.45,rail,layer);});
+  }
+  return {at,to,pivot,target,axle,catcher,wheel,buckets};
  }
  function routeFor(s){
   if(stageRoutes.has(s.id))return stageRoutes.get(s.id);
@@ -175,13 +230,25 @@ export function buildBiome(key){
   pin(depart,'START','#b5fcd8',route);pin(stop,'FINISH','#ffd78a',route);
   const marble=sc('ball',depart,[1.9,1.9,1.9],gold,route);
   torus([0,0,0],.92,.055,m(0xffe8c1),marble).rotation.y=.64;
-  const cue=torus(depart,3.35,.42,good,route);cue.visible=false;
+  const cue=torus(depart,3.35,.42,good,route);cue.visible=false;cue.renderOrder=8;
   const gates=s.gates.map((g,i)=>makeGate(g,i,s,route));
   batch(base);
-  const out={route,base,fin,marble,cue,gates};stageRoutes.set(s.id,out);return out;
+  const shutters=s.shutters.map((on,i)=>{
+   if(!on)return null;
+   const frame=group([0,0,0],route),bar=group([0,0,0],frame);
+   for(const k of [-1,1]){
+    sc('box',[k*4,4,0],[.75,7,.88],trims,frame);
+    sc('ball',[k*4,11,0],[1.15,1.15,1.15],gold,frame);
+   }
+   sc('box',[0,11,0],[5,.7,1],rail,frame);
+   const plank=sc('box',[0,0,0],[4,1.55,.75],glow(0xff6544),bar);
+   for(const x of [-2,0,2])sc('box',[x,0,0],[.36,1.5,.82],rail,bar).rotation.z=-.38;
+   return {frame,bar,plank,closed:plank.material};
+  });
+  const out={route,base,fin,marble,cue,gates,shutters};stageRoutes.set(s.id,out);return out;
  }
  function activate(s){
-  overview.visible=!s;
+  overview.visible=!s;outlines.forEach((o,i)=>o.visible=!s||i!==s.index);
   for(let i=0;i<stages.length;i++)stages[i].visible=true;
   for(const r of stageRoutes.values())r.route.visible=false;
   if(s){const r=routeFor(s);r.route.visible=true;return r;}
@@ -189,18 +256,41 @@ export function buildBiome(key){
  function update(s,run,r,t,camera){
   for(const o of atmosphere)if(!s||Math.abs(o.i-s.index)<=1)o.update(t);
   if(!run||!r)return;
+  r.shutters.forEach((gate,i)=>{
+   if(!gate)return;
+   const {frame,bar,plank,closed}=gate;
+   if(!frame.userData.placed){
+    const at=f=>V(pointAt(s.paths[i],run.arcs[i],mix(f,f*f*(3-2*f),.28)));
+    frame.position.copy(at(.55));frame.lookAt(at(.57));frame.userData.placed=true;
+   }
+   bar.position.y=run.shutter*8;
+   plank.material=run.shutter>=.85?good:closed;
+  });
   r.marble.position.copy(V(run.pos));r.marble.rotation.set(t*2.8,t*1.57,run.pos[0]*.35);
   r.fin.scale.setScalar(run.mode==='won'?1+.13*Math.sin(t*9):1);
-  r.gates.forEach(({at,pivot,target},i)=>{
-   const active=run.mode==='gate'&&run.segment===i,phase=active?run.phase:0,g=s.gates[i];
-   const fired=run.action?.gate===i?Math.max(0,1-run.action.age*2.7):0;
-   if(g.type==='hold')pivot.position.copy(V(add(add(at,g.delta,active?phase:fired*(run.action?.value||0)),[0,-1.8,0])));
-   else pivot.rotation.z=active?.46*Math.sin(phase*Math.PI*2):.85*fired;
-   if(pivot.userData.clam)pivot.userData.clam.rotation.x=active?1.05*Math.max(0,Math.cos((phase-.48)*6.28)):0;
+  r.gates.forEach(({at,pivot,target,axle,catcher,wheel,buckets},i)=>{
+   const active=run.mode==='gate'&&run.segment===i,g=s.gates[i],axis=run.axes[i];
+   axle.rotation.z=wheel?wheel.angle+axis.x*Math.PI*2:axis.x*6.28+axis.pulse*.42;
+   buckets.forEach((tray,k)=>{
+    const f=(axis.x*2+(k+1)/5)%1;
+    tray.position.copy(V(add(carrier(at,g,f/2),[0,-2.6,0])));
+    tray.scale.setScalar(Math.min(1,f*9,(1-f)*9));
+   });
+   if(['tap','catch'].includes(g.drive)){
+    pivot.rotation.z=.31*Math.sin(axis.x*6.28)+.76*axis.pulse;
+    pivot.position.y=at[1]-1.8+axis.pulse*1.6;
+   }else{
+    pivot.position.copy(V(add(carrier(at,g,axis.x),[0,-1.8,0])));
+    pivot.rotation.z=g.drive==='balance'?axis.v*.65:axis.pulse*.12;
+    if(wheel)pivot.rotation.z+=axis.pulse*.56;
+   }
+   catcher.scale.x=run.down||active&&run.flight?.caught?1:.18;
+   if(pivot.userData.clam)pivot.userData.clam.rotation.x=run.down?1.3:.18;
    target.visible=active;target.quaternion.copy(camera.quaternion);
   });
   r.cue.visible=run.mode==='gate';
-  if(r.cue.visible){r.cue.material=run.window?good:pale;r.cue.position.copy(V(add(run.pos,[0,.85,0])));r.cue.quaternion.copy(camera.quaternion);}
+  if(r.cue.visible){const lit=run.window&&!run.flight?.caught;
+   r.cue.material=lit?signal:pale;r.cue.scale.setScalar(lit?1.42:1);r.cue.position.copy(V(add(run.pos,[0,.85,0])));r.cue.quaternion.copy(camera.quaternion);}
  }
  return {S,activate,update};
 }

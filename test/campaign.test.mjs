@@ -27,9 +27,9 @@ for(const b of Object.values(campaigns)){
  });
  test(b.name+' final level resumes at its checkpoint after a dropped marble',()=>{
   const r=new Run(b.stages[9]);r.press();
-  for(let i=0;i<3;i++){advance(r,()=>r.mode==='gate');if(r.gate.type==='hold')r.press();advance(r,()=>r.window);if(r.gate.type==='hold')r.release();else r.press();}
+  for(let i=0;i<r.cfg.checkpointAt;i++){advance(r,()=>r.mode==='gate');if(r.gate.type==='hold')r.press();advance(r,()=>r.window);if(r.gate.type==='hold')r.release();else r.press();}
   advance(r,()=>r.mode==='gate');
   if(r.gate.type==='hold'){r.press();r.release();}else r.press();
-  advance(r,()=>r.mode==='lost');r.press();assert.equal(r.segment,3);assert.ok(r.usedCheckpoint);
+  advance(r,()=>r.mode==='lost');r.press();assert.equal(r.segment,r.cfg.checkpointAt);assert.ok(r.usedCheckpoint);
  });
 }

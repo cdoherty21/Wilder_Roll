@@ -1,15 +1,26 @@
 import {mix} from './trail.mjs';
-export const STEP=65, BASE=12;
+export const STEP=154, BASE=12;
 const nameData={
  tree:['Redwood','The forest floor to the highest needles',0xffcf85,0x78ac6c],
  peak:['Alpine','The valley floor to the summit',0xc5ecff,0x8dbad7],
  reef:['Ocean','The seabed to the sunlit surface',0x9ff3dc,0x6ecdc8]
 };
+const controls={
+ tap:'Tap when the ring flashes green.',
+ lift:'Hold to raise the platform. Release when the ring flashes green.',
+ pump:'Hold to drive the buckets. Release on green.',
+ wheel:'Tap as the wheel carries the marble to the far rail.',
+ balance:'Hold to rise. Release on green before you drift past the rail.',
+ catch:'Tap on green to launch. Release, then press again in flight to catch.'
+};
+const drives={F:'tap',R:'wheel',M:'pump',P:'lift',S:'pump',W:'catch',L:'balance',N:'wheel',
+ I:'lift',G:'catch',V:'balance',C:'tap',T:'pump',A:'wheel',
+ H:'tap',B:'lift',K:'wheel',J:'pump',E:'catch',Y:'balance'};
 const mechanisms={
  F:['tap','Flick fern','Flick when the fern lines up with the next branch.','fern'],
  R:['tap','Tip root rocker','Wait for the root rocker to face the next track.','rocker'],
  M:['tap','Bounce mushroom','Tap as the mushroom springs upright.','mushroom'],
- P:['hold','Raise seed pod','Hold the seed pod up, then release in the bright band.','pod'],
+ P:['hold','Raise seed pod','Hold the seed pod up, then release when the ring lights up.','pod'],
  S:['hold','Ride sap lift','Bring the sap basket to the next opening and let go.','sap'],
  W:['tap','Nudge woodpecker','Tap when the pecker turns toward the branch.','bird'],
  L:['hold','Sail leaf ferry','Hold to carry the leaf across the gap; release at the lit landing.','leaf'],
@@ -79,6 +90,15 @@ function rail(a,b,wiggle){
   return polar(mix(aa,ba,t),mix(ar,br,t)+wiggle*bow,mix(ay,by,t)-3.0*bow);
  });
 }
+// An outward coil descends one full turn before rejoining the lower rail.
+function coil(a,b,sign){
+ const path=rail(a,b,8),mid=path[2],yaw=Math.atan2(mid[0],mid[2]);
+ const loop=Array.from({length:29},(_,i)=>{
+  const t=i/28,u=sign*13*Math.sin(2*Math.PI*t),v=13*(1-Math.cos(2*Math.PI*t));
+  return [mid[0]+u*Math.cos(yaw)+v*Math.sin(yaw),a[2]-2-8*t,mid[2]-u*Math.sin(yaw)+v*Math.cos(yaw)];
+ });
+ return [path[0],path[1],...loop,...path.slice(3)];
+}
 export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=>{
  const meta=nameData[key];
  const stages=rows.map(([title,intro,launch,arrival,knots],i)=>{
@@ -86,22 +106,43 @@ export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=
   const point=(j)=>[landingAngles[key][j],landingRadii[key][j],BASE+j*STEP];
   const start=point(i);start[0]=wrap(knots[0][0],start[0]);
   const finish=point(i+1);finish[0]=wrap(knots.at(-1)[0],finish[0]);
+  // A second winding around the outside of the biome leads to the same landing.
+  const circuits={
+   tree:['','', 'NPSF','WLMN','PNWLS','LSWNF','NWLPMS','WFNSLW','PNWLSWF','LWNPSWF'],
+   peak:['','', 'ACIT','GVAC','VAGTI','CATGV','AGICVT','VGCATI','TAGVCGI','GVAITCG'],
+   reef:['','', 'KHJB','EYKB','JKEYB','YHKEJ','KEBYJH','EYKHJB','BKEJYHE','YEKJBHE']
+  }[key][i];
+  if(circuits){
+   const last=knots.at(-1)[0],dir=Math.sign(finish[0]-last)||1;
+   const span=finish[0]+360*dir-last,total=knots.length+circuits.length;
+   const split=knots.length/total;
+   knots=knots.map(([a,r,h,c])=>[a,r,h*split,c]);
+   [...circuits].forEach((code,n)=>{
+    const f=(n+1)/(circuits.length+1);
+    knots.push([last+span*f,88+9*Math.sin(n*2.4+i),100*(split+n/total),code]);
+   });
+   finish[0]+=360*dir;
+  }
   let prev=start;
   const gates=[],paths=[],exits=[];
   for(let j=0;j<knots.length;j++){
-   const [a,r,h,c]=knots[j], at=[a,r,low+STEP*h/100], [type,label,tip,kind]=mechanisms[c];
-   const route=rail(prev,at,3+((i*3+j*5)%5));paths.push(route);
+   const [a,r,h,c]=knots[j], at=[a,r,j?low+STEP*h/100:low-2], [type,label,tip,kind]=mechanisms[c];
+   const route=j===1&&i%2===0?coil(prev,at,Math.sign(a-prev[0])):rail(prev,at,7+((i*3+j*7)%12));paths.push(route);
    const outNext=knots[j+1]?.[0]??finish[0],sign=Math.sign(outNext-a)||1;
-   const out=[a+sign*(type==='hold'?11:13),r+(j%2?3:0),at[2]+(type==='hold'?8.5:5.0)];
+   const drive=drives[c],nextHeight=knots[j+1]?.[2]??100;
+   const out=[a+sign*Math.min(19,Math.abs(outNext-a)*.48),r+(j%2?5:2),low+STEP*nextHeight/100+(j===0&&i%2===0?12:4)];
+   const spread=.17-i*.011;
+
    const pos=route.at(-1),exit=polar(...out),delta=vector(pos,exit).map(n=>n*2);
-   gates.push({type,label,tip,kind,delta,period:2.28+(i%4)*.17+j*.09,good:type==='hold'?[.37+i*.009,.66-i*.006]:[.25+(j%3)*.075,.69+(j%3)*.04]});
+   gates.push({type,label,tip:controls[drive],kind,drive,delta,period:2.5-i*.075+((j*7+i)%5)*.09,good:[.5-spread,.5+spread]});
    exits.push(exit);prev=out;
   }
   paths.push(rail(prev,finish,4+(i%4)));
   return {key,id:key+'-'+(i+1),index:i,name:title,intro,launch,arrival,
    low,high,start:paths[0][0],end:paths.at(-1).at(-1),paths,gates,exits,
-   checkpoint:i>=6&&gates.length>=4?'Halfway. Keep climbing.':null,
-   checkpointAt:i>=6?3:0,speed:46,fallFloor:low-30,finish:'You reached '+arrival+'.'};
+   shutters:paths.map((_,j)=>i>=3&&j>=2&&j<gates.length&&(j-2)%(i>=7?2:3)===0),
+   checkpoint:i>=4?'Halfway. Keep climbing.':null,
+   checkpointAt:i>=4?Math.floor(gates.length/2):0,speed:46,fallFloor:low-30,finish:'You reached '+arrival+'.'};
  });
  return [key,{key,name:meta[0],tag:meta[1],accent:meta[2],green:meta[3],stages}];
 }));

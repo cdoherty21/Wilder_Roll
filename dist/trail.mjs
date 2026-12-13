@@ -81,7 +81,7 @@ function buildArc(path){
  }
  return {dist,length:dist[N],N};
 }
-function pointAt(path,arc,f){
+export function pointAt(path,arc,f){
  const {dist,length,N}=arc;
  if(f<=0)return path[0].slice();if(f>=1)return path.at(-1).slice();
  let a=0,b=N;const target=f*length;
@@ -115,7 +115,7 @@ export class Run{
  pass(){
   const old=this.segment;
   this.offset=this.pos.map((x,i)=>x-this.cfg.paths[old+1][0][i]);this.action={gate:old,age:0,value:this.phase};
-  this.segment++;if(this.segment===3&&this.cfg.gates.length>3)this.checkpoint=3;this.held=false;this.enter('travel');
+  this.segment++;if(this.segment===(this.cfg.checkpointAt??3)&&this.cfg.gates.length>3)this.checkpoint=this.segment;this.held=false;this.enter('travel');
  }
  tick(dt){
   if(!Number.isFinite(dt)||dt<=0)return;
