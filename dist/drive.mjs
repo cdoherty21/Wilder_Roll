@@ -1,4 +1,5 @@
 import {Run,clamp,add,move} from './trail.mjs';
+import {createShowcase,showcaseType,SHOWCASE_BUDGET} from './showcase.mjs';
 
 // A single clutch drives all stations, including the ones ahead of the marble.
 export function wheelFrame(g){
@@ -27,28 +28,37 @@ export class Machine extends Run{
   super(cfg);
   const roll=this.arcs.reduce((t,a)=>t+clamp(a.length/cfg.speed,1.22,3.75),0);
   const budget={wheel:3.7,lift:1.6,pump:1.35,balance:2.1,tap:2.3,catch:2.55};
-  this.target=Math.ceil(roll+cfg.gates.reduce((t,g)=>t+budget[g.drive],0));
+  this.showType=showcaseType(cfg);
+  this.target=Math.ceil(roll+cfg.gates.reduce((t,g)=>t+budget[g.drive],0)+(this.showType?SHOWCASE_BUDGET[this.showType]:0));
  }
  get stars(){return this.mode!=='won'?0:this.usedCheckpoint?1:this.elapsed<=this.target?3:2;}
  reset(){
   super.reset();this.down=false;this.boarded=false;this.flight=null;this.shutter=0;
+  this.show=null;this.route=this.route||'main';this.routeTaken=null;
   this.axes=this.cfg.gates.map((g,i)=>({
    x:['wheel','tap','catch'].includes(g.drive)?(this.axes?.[i].x??i*.23%1):0,
    v:0,pulse:0
   }));
  }
+ // The level's showcase mechanism replaces its last gate (see showcase.mjs).
+ get showActive(){
+  if(!this.showType||this.mode!=='gate'||this.segment!==this.cfg.gates.length-1)return false;
+  if(!this.show)this.show=createShowcase(this.cfg,{route:this.route});
+  return true;
+ }
+ setRoute(r){this.route=r==='hollow'?'hollow':'main';if(this.show)this.route=this.show.setRoute(this.route);return this.route;}
  get rollingGate(){return this.mode==='travel'&&this.cfg.shutters[this.segment];}
  get progress(){return this.age/clamp(this.arcs[this.segment].length/this.cfg.speed,1.22,3.75);}
  get approaching(){return this.rollingGate&&this.progress<.55;}
  get axis(){return this.axes[this.segment]}
  get phase(){return this.flight?this.flight.age/.95:this.axis?.x||0}
  get window(){
-  if(this.mode!=='gate')return false;
+  if(this.mode!=='gate'||this.showActive)return false;
   if(this.waiting)return false;
   if(!this.flight&&['tap','catch'].includes(this.gate.drive))return jawGap(this.gate,this.phase)>=1.9;
   const [a,b]=this.band;return this.phase>=a&&this.phase<=b;
  }
- get waiting(){return this.mode==='gate'&&!this.boarded&&!['tap','catch'].includes(this.gate.drive);}
+ get waiting(){return this.mode==='gate'&&!this.showActive&&!this.boarded&&!['tap','catch'].includes(this.gate.drive);}
  get band(){return this.flight?[.48+this.cfg.index*.017,.94-this.cfg.index*.008]:this.gate.good}
  press(){
   if(this.down||this.mode==='fall')return;
@@ -56,6 +66,7 @@ export class Machine extends Run{
   this.down=this.held=true;
   for(const a of this.axes)a.pulse=1;
   if(this.mode!=='gate')return;
+  if(this.showActive){this.show.press();return;}
   if(this.gate.drive==='wheel'){
    if(this.window)this.pass();
    return;
@@ -72,6 +83,7 @@ export class Machine extends Run{
   if(!this.down)return;
   this.down=this.held=false;
   if(this.mode!=='gate')return;
+  if(this.showActive){if(cancel)this.show.down=false;else this.show.release();return;}
   if(cancel||this.waiting)return;
   if(['lift','pump','balance'].includes(this.gate.drive)){
    if(this.window)this.pass();
@@ -115,6 +127,11 @@ export class Machine extends Run{
    return;
   }
   this.elapsed+=dt;this.age+=dt;
+  if(this.showActive){
+   this.show.tick(dt);this.pos=this.show.pos.slice();
+   if(this.show.result==='pass'){this.routeTaken=this.show.routeTaken;this.pass();}
+   return;
+  }
   const g=this.gate,p=this.cfg.paths[this.segment].at(-1);
   if(this.waiting){
    if(g.drive!=='wheel'&&this.phase<=.01)this.boarded=true;

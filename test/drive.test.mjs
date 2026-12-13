@@ -3,22 +3,10 @@ import assert from 'node:assert/strict';
 import {campaigns} from '../dist/campaign-data.mjs';
 import {Machine} from '../dist/drive.mjs';
 import {buildBiome} from '../dist/campaign-scene.mjs';
+import {play} from './helpers/showbot.mjs';
 import {PerspectiveCamera} from '../dist/vendor/three.module.min.js';
 global.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})};
 const camera=new PerspectiveCamera();
-function play(r){
- if(r.approaching){r.press();return;}
- if(r.mode!=='gate'){r.release();return;}
- if(r.waiting){r.release();return;}
- const x=r.phase;
- switch(r.gate.drive){
- case 'wheel':if(r.window){r.press();r.release()}break;
- case 'balance':case 'pump':case 'lift':if(x<.5)r.press();else r.release();break;
- case 'tap':case 'catch':
- if(r.flight?(!r.flight.caught&&x>.7):r.window){r.press();r.release()}break;
-
- }
-}
 for(const c of Object.values(campaigns)){
  const biome=buildBiome(c.key);
  for(const s of c.stages)test(s.id+' shared controls and scene',()=>{

@@ -3,6 +3,8 @@ import {jawGap,carrier,wheelFrame} from './drive.mjs';
 import * as T from './vendor/three.module.min.js';
 import {campaigns,polar,BASE,STEP} from './campaign-data.mjs';
 import {sample,add,pointAt,mix} from './trail.mjs';
+import {showcaseType} from './showcase.mjs';
+import {buildShowcase,updateShowcase} from './showcase-scene.mjs';
 const V=p=>new T.Vector3(...p);
 const shape={ico:new T.IcosahedronGeometry(1,1),chip:new T.IcosahedronGeometry(1,0),ball:new T.SphereGeometry(1,21,15),disc:new T.CylinderGeometry(1,1,1,32),cone:new T.ConeGeometry(1,1,7),box:new T.BoxGeometry(1,1,1)};
 const m=(c,r=.75,met=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:met,flatShading:r>.53});
@@ -366,7 +368,11 @@ export function buildBiome(key){
   pin(depart,'START','#b5fcd8',route);pin(stop,'FINISH','#ffd78a',route);
   const marble=sc('ball',depart,[1.9,1.9,1.9],gold,route);
   torus([0,0,0],.92,.055,m(0xffe8c1),marble).rotation.y=.64;
-  const gates=s.gates.map((g,i)=>makeGate(g,i,s,route));
+  // A showcase level replaces its last gate with a bespoke machine; the old gate is built but hidden.
+  const showcase=showcaseType(s);let hidden=null;
+  if(showcase){hidden=new T.Group();hidden.visible=false;route.add(hidden);}
+  const gates=s.gates.map((g,i)=>makeGate(g,i,s,showcase&&i===s.gates.length-1?hidden:route));
+  const show=showcase?buildShowcase(s,route,K):null;
   batch(base);
   const shutters=s.shutters.map((on,i)=>{
    if(!on)return null;
@@ -380,7 +386,7 @@ export function buildBiome(key){
    for(const x of [-2,0,2])sc('box',[x,0,0],[.36,1.5,.82],rail,bar).rotation.z=-.38;
    return {frame,bar,plank,closed:plank.material};
   });
-  const out={route,base,fin,marble,gates,shutters};stageRoutes.set(s.id,out);return out;
+  const out={route,base,fin,marble,gates,shutters,show};stageRoutes.set(s.id,out);return out;
  }
  function activate(s){
   overview.visible=!s;outlines.forEach((o,i)=>o.visible=!s||i!==s.index);
@@ -400,6 +406,7 @@ export function buildBiome(key){
    }
    bar.position.y=run.shutter*8;
   });
+  if(r.show)updateShowcase(r.show,run,t,camera);
   r.marble.position.copy(V(run.pos));r.marble.rotation.set(t*2.8,t*1.57,run.pos[0]*.35);
   r.fin.scale.setScalar(run.mode==='won'?1+.13*Math.sin(t*9):1);
   r.gates.forEach(({at,pivot,jaws,axle,catcher,wheel,buckets},i)=>{

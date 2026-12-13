@@ -7,11 +7,15 @@ import {Machine as Run} from './drive.mjs';
 import {clamp} from './trail.mjs';
 import {createStore,isFreeLevel} from './store.mjs';
 import {loadSettings,saveSettings,haptic} from './settings.mjs';
+import {loadCosmetics,saveCosmetics,awardCosmetic,COSMETICS} from './showcase.mjs';
+import {clueFacing} from './showcase-scene.mjs';
+import {play as playSound,MATERIAL} from './sound.mjs';
 const $=id=>document.getElementById(id), canvas=$('field'), hud=$('hud');
 const keys=Object.keys(campaigns);
 const store=createStore();
 const settings=loadSettings();
-window.wilder={store,settings};
+const cosmetics=loadCosmetics();
+window.wilder={store,settings,cosmetics};
 let renderer;
 try{renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});boot();}
 catch(e){console.error(e);$('glass').insertAdjacentHTML('beforeend','<p role="alert" style="padding:14px">3D didn’t start in this browser. Try another browser with WebGL enabled.</p>');}
@@ -39,7 +43,57 @@ function boot(){
   if(!sound||!settings.sound)return;
   try{const o=sound.createOscillator(),g=sound.createGain(),n=sound.currentTime;o.frequency.value=hz;g.gain.setValueAtTime(.035,n);g.gain.exponentialRampToValueAtTime(.0001,n+len);o.connect(g);g.connect(sound.destination);o.start(n);o.stop(n+len);}catch{}
  }
+ function sfx(kind,event,opt){if(!sound||!settings.sound)return;try{playSound(sound,MATERIAL[kind]||MATERIAL[key],event,opt);}catch{}}
  function unlockSound(){try{if(!sound&&window.AudioContext)sound=new AudioContext();if(sound?.state==='suspended')sound.resume().catch(()=>{});}catch{}}
+ // ---------- marble finishes (cosmetic, local only) ----------
+ const finishes={heartwood:(()=>{
+  const c=document.createElement('canvas');c.width=256;c.height=128;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,'#6b3518');g.addColorStop(.5,'#a65d2e');g.addColorStop(1,'#6b3518');x.fillStyle=g;x.fillRect(0,0,256,128);
+  for(let i=0;i<22;i++){x.strokeStyle=i%3?'#4a220e88':'#e0a15e99';x.lineWidth=i%3?2:3;x.beginPath();for(let k=0;k<=256;k+=8)x.lineTo(k,i*6+4*Math.sin(k*.05+i));x.stroke();}
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+  return new T.MeshStandardMaterial({map:tex,roughness:.38,metalness:.08,emissive:0x3a1a08,emissiveIntensity:.35});
+ })()};
+ const classic=new WeakMap();
+ function dressMarble(v){if(!v?.marble)return;if(!classic.has(v.marble))classic.set(v.marble,v.marble.material);v.marble.material=finishes[cosmetics.equipped]||classic.get(v.marble);}
+ let toastTimer=0;
+ function toast(text,ms=4200){const e=$('toast');e.textContent=text;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>e.hidden=true,ms);}
+ // ---------- showcase HUD ----------
+ let missShown=0,missUntil=0,lastShowState='';
+ function showHint(){
+  const c=run?.showActive?run.show:null,e=$('showhint');
+  if(run&&c&&c.retries>missShown){missShown=c.retries;missUntil=t+3.2;haptic(settings,'warning');sfx(c.type,'miss');}
+  if(c&&t<missUntil){e.textContent=c.reason+' Try again.';e.className='miss';return;}
+  e.className='';
+  if(!c){e.textContent=s?.id==='tree-3'&&cosmetics.secretSeen&&run?.mode!=='won'?(run.route==='hollow'?'Hollow route chosen. The fern will aim at the split in the bark.':''):'';return;}
+  const st=c.state,tap=matchMedia('(pointer: coarse)').matches?'Tap':'Press Space';
+  const hold=matchMedia('(pointer: coarse)').matches?'Hold':'Hold Space';
+  if(st!==lastShowState){
+   lastShowState=st;
+   if(['basket','landed'].includes(st)||(st==='hollow')){haptic(settings,'light');sfx(c.type,'catch');}
+   if(st==='lift')sfx('brace','catch');
+  }
+  const wind=c.type==='brace'?(c.wind>0?'→':'←').repeat(Math.max(1,Math.round(Math.abs(c.wind)*3))):'';
+  e.textContent={
+   chain:{aim:c.route==='hollow'?hold+' to bend the fern toward the hollow, release to flick. The split is a smaller target.':hold+' to bend the fern, release to flick the marble into the pinecone basket.',
+    flight:'',basket:'Caught! The basket drops and its cord swings the root bridge up…',dropping:'Caught! The basket drops and its cord swings the root bridge up…',
+    loaded:tap+' to tip the marble across now while the bridge swings (fast, risky), or wait for it to settle (safe).',tip:'',cross:'',hollow:'Through the hollow…',done:'',miss:''},
+   bubble:{rest:hold+' to grow a bubble and rise. Release on pink for the safe low shelf, gold for the high shortcut. Red is the urchins.',
+    rising:'Release on pink (safe) or gold (shortcut).',falling:'',landed:c.landed==='high'?'High shortcut!':'Low shelf: the kelp current carries the marble up.',done:'',miss:''},
+   brace:{wait:tap+' to start across. '+hold.replace(' Space','')+' to brace in gusts; let go in calm air so the brace can recover.',
+    cross:c.type==='brace'?'Wind '+wind+' · strain '+Math.round(c.strain*100)+'%'+(c.cracked?' · brace cracked!':c.braced()?' · bracing':''):'',lift:'',done:'',miss:''}
+  }[c.type][st]??'';
+ }
+ // ---------- secret route ----------
+ function drawRoute(){
+  const chip=$('routechip'),can=s?.id==='tree-3'&&cosmetics.secretSeen&&run&&run.mode!=='won'&&(!run.show||run.show.canChooseRoute());
+  chip.hidden=!can;if(!can)return;
+  const hollow=run.route==='hollow';chip.setAttribute('aria-pressed',String(hollow));
+  chip.textContent=hollow?'Route: Hollow ✓ (H)':'Route: Basket · try Hollow (H)';
+ }
+ function toggleRoute(){
+  if(!run||$('routechip').hidden)return;
+  run.setRoute(run.route==='hollow'?'main':'hollow');drawRoute();audible(run.route==='hollow'?520:420,.08);
+ }
  function getSelected(){return campaigns[key].stages[index];}
  function setBiome(k,render=true){
   if(!campaigns[k])return;
@@ -120,6 +174,7 @@ function boot(){
   $('head').textContent=s.name;$('mapmode').textContent=campaigns[key].name+' · level '+String(index+1).padStart(2,'0')+' / 10';
   $('viewtitle').textContent=s.launch+' → '+s.arrival;
   follow=true;userYaw=userPitch=0;pitchTo=.17;zoomTo=1;yawTo=near(yaw,bearing(key,s.start));fit();drawUI();
+  missShown=0;missUntil=0;lastShowState='';dressMarble(vis);drawRoute();showHint();
   canvas.setAttribute('aria-label','Marble machine. Press Space, click or tap to play. Arrow keys or two fingers look around.');canvas.focus({preventScroll:true});
  }
  function fit(){
@@ -159,6 +214,7 @@ function boot(){
  for(const k of keys)$('b-'+k).addEventListener('click',()=>{index=0;setBiome(k);});
  $('enter').addEventListener('click',()=>enter());$('mapbtn').addEventListener('click',()=>{map();$('enter').focus({preventScroll:true});});
  $('pausebtn').addEventListener('click',()=>setPaused(true));
+ $('routechip').addEventListener('click',e=>{e.stopPropagation();toggleRoute();canvas.focus({preventScroll:true});});
  $('resume').addEventListener('click',()=>setPaused(false));
  $('restartbtn').addEventListener('click',()=>enter(index));
  $('pauserestart').addEventListener('click',()=>enter(index));
@@ -169,6 +225,7 @@ function boot(){
  const toggles={sound:'set-sound',haptics:'set-haptics',reducedMotion:'set-motion',timer:'set-timer'};
  function drawSettings(){
   for(const [k,id] of Object.entries(toggles)){const b=$(id);b.setAttribute('aria-checked',String(!!settings[k]));b.querySelector('b').textContent=settings[k]?'On':'Off';}
+  const fin=$('set-finish');fin.hidden=!cosmetics.unlocked.length;fin.querySelector('b').textContent=cosmetics.equipped?COSMETICS[cosmetics.equipped].name:'Classic';
   $('set-restore').hidden=!store.isNative;$('setmsg').textContent=store.isNative?store.state.message:'';
   document.body.classList.toggle('calm',!!settings.reducedMotion);
  }
@@ -177,10 +234,11 @@ function boot(){
  $('pausesettings').addEventListener('click',()=>{$('settings').hidden=false;drawSettings();$('setclose').focus();});
  $('setclose').addEventListener('click',()=>{$('settings').hidden=true;});
  $('set-restore').addEventListener('click',()=>store.restore());
+ $('set-finish').addEventListener('click',()=>{const list=[null,...cosmetics.unlocked];cosmetics.equipped=list[(list.indexOf(cosmetics.equipped)+1)%list.length];saveCosmetics(cosmetics);drawSettings();dressMarble(vis);});
  store.subscribe(()=>{if(!run)fillMenu();drawSettings();});
  store.init();
  // Read-only hooks for automated browser playtests (inputs still go through real key events).
- window.wilder.debug={get run(){return run;},get level(){return s?.id||null;},get paused(){return paused;},get saved(){return JSON.parse(JSON.stringify(saved));}};
+ window.wilder.debug={get cosmetics(){return JSON.parse(JSON.stringify(cosmetics));},get userYaw(){return userYaw;},get run(){return run;},get level(){return s?.id||null;},get paused(){return paused;},get saved(){return JSON.parse(JSON.stringify(saved));}};
  drawSettings();
  // ---------- input ----------
  // One finger / Space / left click = the machine. Looking around never uses
@@ -251,6 +309,7 @@ function boot(){
   }
   else if((e.key==='Escape'||e.key==='p'||e.key==='P')&&run){e.preventDefault();setPaused(!paused);}
   else if((e.key==='r'||e.key==='R')&&run){enter(index);}
+  else if((e.key==='h'||e.key==='H')&&run&&!paused){e.preventDefault();toggleRoute();}
   else if(e.key.startsWith('Arrow')&&(run?!paused:e.target===canvas)){e.preventDefault();
    const dx=e.key==='ArrowLeft'?-14:e.key==='ArrowRight'?14:0,dy=e.key==='ArrowUp'?12:e.key==='ArrowDown'?-12:0;
    orbitBy(-dx,dy);
@@ -273,7 +332,9 @@ function boot(){
    const steps=Math.max(1,Math.ceil(dt/.03));for(let i=0;i<steps;i++)run.tick(dt/steps);
    lookIdle+=dt;
    if(lookIdle>2.5){const k=Math.exp(-dt*1.6);userYaw*=k;userPitch*=k;}
-   if(follow){const pos=run.mode==='ready'?s.start:run.pos;const [cx,cz]=trackingPoint(key,pos);
+   // While a showcase runs, frame the whole mechanism (steady, no chasing a missed marble).
+   const sc=run.showActive?run.show.frame:null;zoomTo=sc?.74:1;
+   if(follow){const pos=run.mode==='ready'?s.start:sc?sc.at(sc.D*.5,sc.H*.5+sc.D*.06,0):run.pos;const [cx,cz]=trackingPoint(key,pos);
     yawTo=near(yaw,bearing(key,pos)+.08+userYaw);pitchTo=.17+userPitch;
     goal.set(cx,s.low+STEP*.43+(pos[1]-s.low-STEP*.5)*.74,cz);}
    if(lastMode!==run.mode){
@@ -281,10 +342,19 @@ function boot(){
      const r=saved[s.id]||={};r.done=true;r.stars=Math.max(r.stars||0,run.stars);if(!run.usedCheckpoint&&(!r.best||run.elapsed<r.best))r.best=run.elapsed;
      try{localStorage.setItem('smallwonders-campaign-2',JSON.stringify(saved));}catch{}
      audible(870,.24);setTimeout(()=>audible(1125,.27),145);haptic(settings,'success');
+     if(run.routeTaken==='hollow'){
+      r.hollow=true;try{localStorage.setItem('smallwonders-campaign-2',JSON.stringify(saved));}catch{}
+      if(awardCosmetic(cosmetics,'heartwood')){saveCosmetics(cosmetics);dressMarble(vis);drawSettings();toast('Secret route! '+COSMETICS.heartwood.name+' marble finish unlocked and equipped. Change it in Settings.',6000);}
+     }
     }else if(run.mode==='gate')audible(408,.10);
     else if(run.mode==='fall')haptic(settings,'warning');
    }
-   drawUI();
+   drawUI();showHint();drawRoute();
+   // Orbiting to look at the back of the hollow reveals the carved clue (looking never selects anything).
+   if(s.id==='tree-3'&&!cosmetics.secretSeen&&vis?.show&&Math.abs(userYaw)>.45&&clueFacing(vis.show,camera)>.25){
+    cosmetics.secretSeen=true;saveCosmetics(cosmetics);drawRoute();
+    toast('You spotted a carved spiral on the back of the hollow bough. A second route: choose it with the Route button (or H) before you flick.',7000);
+   }
   }
   const f=1-Math.exp(-Math.min(dt,.13)*(settings.reducedMotion?3.2:5.4));look.lerp(goal,s&&key!=='tree'&&dist<550?1-Math.exp(-dt*(settings.reducedMotion?8:16)):f);dist+=(distTo-dist)*f;
   yaw+=(yawTo-yaw)*f;pitch+=(pitchTo-pitch)*f;zoom+=(zoomTo-zoom)*f;

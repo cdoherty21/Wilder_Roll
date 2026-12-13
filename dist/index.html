@@ -7,6 +7,7 @@ ol .locked{opacity:.72}ol .locked .number{color:var(--dim)}
 #paywall{display:grid;gap:8px}#paywall p{margin:0}#buy{background:var(--accent);color:#12282b;min-height:46px}#buy:disabled{opacity:.6}
 .ghost{min-height:42px;padding:0 10px;font-size:13px}#tryother{display:grid;grid-template-columns:1fr 1fr;gap:6px}#storemsg{min-height:1em;color:var(--accent);font-size:13px}
 .playbtns{position:absolute;right:10px;top:10px;z-index:3;display:none;gap:8px}body.play .playbtns{display:flex}
+#routechip{position:absolute;left:10px;bottom:12px;z-index:3;min-height:46px;padding:0 14px;background:#071f26c8;border-radius:14px;font-size:14px}#routechip[aria-pressed=true]{background:#ffb35c;color:#2a1608;border-color:#ffb35c}#toast{position:absolute;left:50%;top:54px;transform:translateX(-50%);z-index:4;max-width:min(92%,460px);padding:10px 14px;border-radius:14px;background:#0b2528e6;border:1px solid var(--accent);font-size:14px;text-align:center;pointer-events:none}#showhint{margin:4px 0 0;text-align:center;font-size:14px;color:var(--ink);min-height:1.3em;line-height:1.3}#showhint.miss{color:#ffb0a0}
 .playbtns button{min-width:46px;min-height:46px;font-size:18px;background:#071f26a6;border-radius:14px}
 .overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#03141abf;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))}
 .overlay .card{width:min(360px,100%);display:grid;gap:9px;padding:18px;border:1px solid var(--edge);border-radius:20px;background:#08262c}
@@ -32,8 +33,9 @@ body.play #legacy{display:none}body.play #viewbox{touch-action:none;user-select:
 <section id="viewbox" aria-label="Biome view">
 <div id="glass"><div class="playbtns"><button id="restartbtn" type="button" aria-label="Restart level (R)" title="Restart level (R)">↻</button><button id="pausebtn" type="button" aria-label="Pause (Esc)" title="Pause (Esc)">❚❚</button></div><div class="boardtag"><div id="mapmode" class="kicker">Whole biome</div><strong id="viewtitle">Redwood</strong></div>
 
+<button id="routechip" type="button" hidden aria-pressed="false"></button><div id="toast" role="status" hidden></div>
 <canvas id="field" tabindex="0" aria-label="3D world. Drag to orbit; arrow keys work when focused."></canvas><div class="boardfoot">Drag to orbit · Scroll to zoom</div></div>
-<div id="hud" hidden><div id="stats"><span id="runlabels" role="status"></span><span id="runclock">0.0 s</span></div><div id="dots" aria-hidden="true"></div>
+<div id="hud" hidden><div id="stats"><span id="runlabels" role="status"></span><span id="runclock">0.0 s</span></div><div id="dots" aria-hidden="true"></div><p id="showhint" aria-live="polite"></p>
 </div>
 </section>
 </main>
@@ -43,5 +45,6 @@ body.play #legacy{display:none}body.play #viewbox{touch-action:none;user-select:
 <button id="set-haptics" class="switch" role="switch" type="button">Haptics <b>On</b></button>
 <button id="set-motion" class="switch" role="switch" type="button">Reduced motion <b>Off</b></button>
 <button id="set-timer" class="switch" role="switch" type="button">Show timer <b>On</b></button>
+<button id="set-finish" class="switch" type="button" hidden>Marble finish <b>Classic</b></button>
 <button id="set-restore" type="button" hidden>Restore purchases</button><p id="setmsg" role="status"></p>
 <button id="setclose" type="button">Done</button></div></div><p id="legacy"><a href="prototypes.html">Original three bonus routes</a> · <a href="diner.html">Diner machine</a></p></div><script type="module" src="campaign.mjs"></script></body></html>
