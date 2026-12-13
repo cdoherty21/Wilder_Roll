@@ -17,6 +17,11 @@ export function launchPath(p,q,f){
  v[1]+=(q[1]-p[1]+24)*f*(1-f);
  return v;
 }
+// The sliding stops must clear the marble's 1.9-unit radius.
+export function jawGap(g,x){
+ const half=g.good[1]-.5;
+ return clamp(1.9+3.2*(1-Math.abs(x-.5)/half),0,5.1);
+}
 export class Machine extends Run{
  constructor(cfg){
   super(cfg);
@@ -40,6 +45,7 @@ export class Machine extends Run{
  get window(){
   if(this.mode!=='gate')return false;
   if(this.waiting)return false;
+  if(!this.flight&&['tap','catch'].includes(this.gate.drive))return jawGap(this.gate,this.phase)>=1.9;
   const [a,b]=this.band;return this.phase>=a&&this.phase<=b;
  }
  get waiting(){return this.mode==='gate'&&!this.boarded&&!['tap','catch'].includes(this.gate.drive);}
@@ -56,10 +62,9 @@ export class Machine extends Run{
   }
   if(this.flight){
    if(this.flight.caught)return;
-   if(this.window)this.flight.caught=true;
-   else this.fail('Catch on the second green flash.');
+   this.flight.caught=true;
   }else if(['tap','catch'].includes(this.gate.drive)){
-   if(!this.window)this.fail('Wait for the ring to flash green.');
+   if(!this.window){this.pos=add(this.pos,[0,3,0]);this.fail('Blocked launcher');}
    else this.flight={age:0,caught:this.gate.drive==='tap'};
   }
  }
@@ -70,7 +75,7 @@ export class Machine extends Run{
   if(cancel||this.waiting)return;
   if(['lift','pump','balance'].includes(this.gate.drive)){
    if(this.window)this.pass();
-   else if(this.phase>this.band[1])this.fail('Release as the platform reaches the rail.');
+   else if(this.phase>this.band[1])this.fail('Missed landing');
   }
  }
  pass(){
@@ -102,7 +107,7 @@ export class Machine extends Run{
    const crossing=this.approaching;
    super.tick(dt);
    if(crossing&&!this.approaching&&this.shutter<.85){
-    this.fail('The arch was closed. Hold to lift it before the marble reaches it.');
+    this.fail('Closed arch');
     return;
    }
    this.held=this.down;
@@ -119,12 +124,12 @@ export class Machine extends Run{
    this.flight.age+=dt;
    const f=clamp(this.phase);
    this.pos=launchPath(p,this.cfg.exits[this.segment],f);
-   if(f===1)this.flight.caught?this.pass():this.fail('The catch missed. Press again as the marble descends.');
+   if(f===1)this.flight.caught?this.pass():this.fail('Missed catch');
   }else if(g.drive==='wheel'){
    if(this.boarded)this.pos=carrier(p,g,this.phase);
   }else if(!['tap','catch'].includes(g.drive)){
    this.pos=carrier(p,g,this.phase);
-   if(this.phase>.76)this.fail('The carrier overshot the rail. Release on green.');
+   if(this.phase>.76)this.fail('Overshoot');
   }
  }
 }

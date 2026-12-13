@@ -45,7 +45,7 @@ function boot(){
   if(j<0||j>9)return;index=j;const d=getSelected(),cfg=campaigns[key];aura.position.y=(d.low+d.high)/2;
   $('viewtitle').textContent=cfg.name+' · level '+(index+1)+' highlighted';
   $('previewnum').textContent='Level '+String(index+1).padStart(2,'0')+' of 10';
-  $('previewtitle').textContent=d.name;$('previewdesc').textContent=d.intro;
+  $('previewtitle').textContent=d.name;
   $('previewends').textContent=d.launch+' → '+d.arrival+' · '+d.gates.length+' mechanisms'+(d.shutters.some(Boolean)?' · '+d.shutters.filter(Boolean).length+' striped gates':'');
   for(const e of $('levels').querySelectorAll('button')){const chosen=Number(e.dataset.i)===index;e.classList.toggle('chosen',chosen);e.setAttribute('aria-pressed',String(chosen));}
   if(announce)$('previewtitle').scrollIntoView({block:'nearest',behavior:'smooth'});
@@ -86,33 +86,18 @@ function boot(){
  new ResizeObserver(resize).observe(canvas);
  function drawUI(){
   if(!run)return;
-  const state=run.mode,n=s.gates.length,gate=run.gate,idx=run.segment;
+  const state=run.mode,n=s.gates.length,idx=run.segment;
   $('runclock').textContent=run.elapsed.toFixed(1)+' s · ★★★ '+run.target+' s'+(saved[s.id]?.best?' · Best '+saved[s.id].best.toFixed(1)+' s':'');
   $('glass').dataset.state=state;$('glass').dataset.part=String(idx+1);$('glass').dataset.level=s.id;
-  const token=[run.approaching,run.boarded,!!run.flight,run.flight?.caught,state,idx,run.window,run.held,run.reason,run.usedCheckpoint].join('|');if(token===ui)return;ui=token;
-  const action=matchMedia('(pointer: coarse)').matches?'Tap':'Press Space';
-  let prompt=action+' to launch. Hold to move every mechanism together.',summary='START · '+s.launch;
-  if(state==='travel'){
-   summary='SECTION '+(idx+1)+' / '+(n+1);
-   prompt=idx===n?'Rolling to the finish.':idx===s.checkpointAt&&s.checkpoint?s.checkpoint:'Up next · '+gate.label;
-  }
-  if(run.rollingGate)prompt=run.approaching?'Hold to raise the striped gate before the marble reaches it.':'Release now to lower the gate.';
-  if(state==='gate'){
-   summary=gate.label+' · '+(idx+1)+' / '+n;
-   prompt=gate.tip.replace(/^Tap/,action);
-   if(run.waiting)prompt=gate.drive!=='wheel'?'Let go so the platform can return for the marble.':'Watch for the next cradle to pick up the marble.';
-   if(run.flight)prompt=run.flight.caught?'Landing on the rail.':'Let go, then press again when the ring flashes green.';
-  }
-  if(state==='fall'||state==='lost'){
-   summary='MARBLE LOST';
-   prompt=run.reason+(state==='lost'?' '+action+(run.checkpoint?' to retry from the checkpoint.':' to retry.'):'');
-  }
-  if(state==='won'){
-   summary='FINISH · '+s.arrival;
-   prompt='★'.repeat(run.stars)+'☆'.repeat(3-run.stars)+'  '+action+(index===9?' to return to the map.':' for the next level.');
-  }
-  $('prompt').textContent=prompt;$('runlabels').textContent=summary;
-
+  const token=[state,idx,run.usedCheckpoint].join('|');if(token===ui)return;ui=token;
+  const keycap=matchMedia('(pointer: coarse)').matches?'Tap':'Space';
+  const summary={
+   ready:s.launch+' · '+keycap,
+   travel:s.name,gate:s.name,fall:'Marble lost',
+   lost:(run.checkpoint?'Checkpoint':'Retry')+' · '+keycap,
+   won:'★'.repeat(run.stars)+'☆'.repeat(3-run.stars)+' · '+(index===9?'Map':'Next level')+' · '+keycap
+  };
+  $('runlabels').textContent=summary[state];
   $('dots').replaceChildren(...Array.from({length:n},(_,j)=>{const b=document.createElement('b');if(j<idx||state==='won')b.className='done';if(j===idx&&state==='gate')b.className='live';return b;}));
  }
  function press(){

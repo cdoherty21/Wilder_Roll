@@ -1,3 +1,4 @@
+import {landscape} from './landscape.mjs';
 import * as T from './vendor/three.module.min.js';
 
 // World-facing sky and separate depth layers. The view can spin through any
@@ -14,18 +15,28 @@ export function horizon(key){
   vertexShader:`varying vec3 ray;
    void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 ray;uniform vec3 top,mist,deep;uniform float time,height;uniform bool sea;
+  float hash2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float haze(vec2 p){
+   vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
+   return mix(mix(hash2(i),hash2(i+vec2(1.,0.)),f.x),mix(hash2(i+vec2(0.,1.)),hash2(i+vec2(1.)),f.x),f.y);
+  }
   void main(){
    vec3 d=normalize(ray);float y=d.y+height*.13;
    vec3 sun=normalize(vec3(-.5,.09,-.85));
    vec3 col=mix(deep,mist,smoothstep(-.6,.02,y));
    col=mix(col,top,smoothstep(.01,.49,y));
+   vec2 cloud=vec2(d.x+d.z*.6,d.y+d.z*.19)*6.+vec2(time*.027,0.);
+   float vapor=haze(cloud)*.57+haze(cloud*2.3)*.28+haze(cloud*5.)*.15;
    if(sea){
+    float ripple=sin(33.*d.x+time*.57+vapor*7.)+cos(48.*d.z-time*.32+vapor*5.);
     col=mix(deep,mist,smoothstep(-.52,.25,y));
     col=mix(col,top,smoothstep(.15,.72,y));
+    col+=vec3(.11,.32,.28)*pow(max(0.,1.-abs(ripple)),5.)*smoothstep(-.12,.49,y);
     float u=(d.x*.87+d.z*.48)/max(.55,1.1-d.y);
     float shafts=pow(.5+.5*sin(43.*u+sin(13.*u+time*.32)*2.+time*.17),4.);
     col+=vec3(.05,.22,.21)*shafts*smoothstep(-.49,.55,y);
    }else{
+    col=mix(col,vec3(1.,.79,.62),.44*smoothstep(.42,.75,vapor)*smoothstep(-.08,.18,y));
     float h=length(d-sun);
     col+=vec3(1.,.63,.25)*(.5*exp(-h*7.)+1.-smoothstep(.048,.051,h));
     float wave=sin(d.x*13.+time*.014)+sin(d.z*21.+d.x*4.);
@@ -77,6 +88,7 @@ export function horizon(key){
   }
   if(!snow||j===2)layer.add(plants);
  }
+ const animate=landscape(world,layers,key,random);
  const particles=new T.BufferGeometry(),points=[];
  for(let i=0;i<900;i++)points.push((random()-.5)*600,(random()-.5)*340,(random()-.5)*600);
  particles.setAttribute('position',new T.Float32BufferAttribute(points,3));
@@ -91,9 +103,10 @@ export function horizon(key){
  }
  const eye=new T.PerspectiveCamera(39,1,.5,2400);
  return (renderer,camera,t,height)=>{
+  animate(t);
   eye.aspect=camera.aspect;eye.updateProjectionMatrix();eye.quaternion.copy(camera.quaternion);
   sky.uniforms.time.value=t;sky.uniforms.height.value=height;
-  layers.forEach((l,j)=>{l.position.y=-height*52;l.position.x=-camera.position.x*.018;l.position.z=-camera.position.z*.018;});
+  layers.forEach((l,j)=>{l.position.y=-height*52;l.position.x=-camera.position.x*.026;l.position.z=-camera.position.z*.026;});
   drift.rotation.y=t*.018;drift.position.y=12*Math.sin(t*.2);
   school.rotation.y=t*.09+2.7;school.position.y=7*Math.sin(t*.45);
   renderer.clear();renderer.render(world,eye);renderer.clearDepth();

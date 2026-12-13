@@ -98,3 +98,30 @@ test('each panorama covers a full orbit and restores depth for the marble machin
   assert.equal(cleared,25);
  }
 });
+test('the visible launcher gap determines whether the marble fits',()=>{
+ const s=campaigns.tree.stages[0],world=buildBiome('tree'),view=world.activate(s);
+ assert.ok(!('cue' in view));
+ for(const phase of [.04,.25,.41,.5,.59,.83]){
+  const r=new Machine(s);r.press();r.release();
+  for(let j=0;j<250&&r.mode==='travel';j++)r.tick(.025);
+  r.axis.x=phase;
+  world.update(s,r,view,0,camera);
+  const [left,right]=view.gates[0].jaws;
+  const fits=right.position.x-left.position.x>=3.8;
+  r.press();
+  assert.equal(!!r.flight,fits);
+  assert.equal(r.mode==='fall',!fits);
+ }
+});
+test('a second press unfolds the landing during a catch',()=>{
+ const s=campaigns.peak.stages[4],world=buildBiome('peak'),view=world.activate(s);
+ const r=new Machine(s);r.press();r.release();
+ for(let i=0;i<500&&!r.window;i++)r.tick(.02);
+ r.press();r.release();r.tick(.05);world.update(s,r,view,0,camera);
+ const leaf=view.gates[0].catcher.children[0];
+ assert.ok(Math.abs(leaf.rotation.z)>1);
+ r.press();r.release();world.update(s,r,view,0,camera);
+ assert.equal(Math.abs(leaf.rotation.z),0);
+ for(let i=0;i<20;i++)r.tick(.05);
+ assert.equal(r.segment,1);
+});

@@ -5,38 +5,30 @@ const nameData={
  peak:['Alpine','The valley floor to the summit',0xc5ecff,0x8dbad7],
  reef:['Ocean','The seabed to the sunlit surface',0x9ff3dc,0x6ecdc8]
 };
-const controls={
- tap:'Tap when the ring flashes green.',
- lift:'Hold to raise the platform. Release when the ring flashes green.',
- pump:'Hold to drive the buckets. Release on green.',
- wheel:'Tap as the wheel carries the marble to the far rail.',
- balance:'Hold to rise. Release on green before you drift past the rail.',
- catch:'Tap on green to launch. Release, then press again in flight to catch.'
-};
 const drives={F:'tap',R:'wheel',M:'pump',P:'lift',S:'pump',W:'catch',L:'balance',N:'wheel',
  I:'lift',G:'catch',V:'balance',C:'tap',T:'pump',A:'wheel',
  H:'tap',B:'lift',K:'wheel',J:'pump',E:'catch',Y:'balance'};
 const mechanisms={
- F:['tap','Flick fern','Flick when the fern lines up with the next branch.','fern'],
- R:['tap','Tip root rocker','Wait for the root rocker to face the next track.','rocker'],
- M:['tap','Bounce mushroom','Tap as the mushroom springs upright.','mushroom'],
- P:['hold','Raise seed pod','Hold the seed pod up, then release when the ring lights up.','pod'],
- S:['hold','Ride sap lift','Bring the sap basket to the next opening and let go.','sap'],
- W:['tap','Nudge woodpecker','Tap when the pecker turns toward the branch.','bird'],
- L:['hold','Sail leaf ferry','Hold to carry the leaf across the gap; release at the lit landing.','leaf'],
- N:['tap','Swing pinecone','Tap when the pinecone swings toward the next branch.','cone'],
- I:['hold','Raise ice bridge','Raise the ice plate until it meets the icy steps.','ice'],
- G:['tap','Open snow gate','Release the marble while the icicle gate is up.','snow'],
- V:['hold','Ride the updraft','Ride the wind and release when the ring lights.','wind'],
- C:['tap','Flip ice shelf','Time the shelf as it points across the crack.','shelf'],
- T:['hold','Catch meltwater','Hold to ride the meltwater, then release at the outlet.','melt'],
- A:['tap','Swing ridge vane','Tap as the vane turns into the next opening.','vane'],
- H:['tap','Slip through clam','Tap when the shell opens wide.','clam'],
- B:['hold','Float in bubble','Hold to float the bubble; release inside the bright ring.','bubble'],
- K:['tap','Sweep kelp','Flick the kelp at the right moment to bridge the gap.','kelp'],
- J:['hold','Catch moon jelly','Lift with the moon jelly until it reaches the next shelf.','jelly'],
- E:['tap','Pulse anemone','Tap on the anemone’s lit pulse.','anemone'],
- Y:['hold','Glide with ray','Hold to glide with the ray, then let go at the landing.','ray']
+ F:['tap','Flick fern','fern'],
+ R:['tap','Tip root rocker','rocker'],
+ M:['tap','Bounce mushroom','mushroom'],
+ P:['hold','Raise seed pod','pod'],
+ S:['hold','Ride sap lift','sap'],
+ W:['tap','Nudge woodpecker','bird'],
+ L:['hold','Sail leaf ferry','leaf'],
+ N:['tap','Swing pinecone','cone'],
+ I:['hold','Raise ice bridge','ice'],
+ G:['tap','Open snow gate','snow'],
+ V:['hold','Ride the updraft','wind'],
+ C:['tap','Flip ice shelf','shelf'],
+ T:['hold','Catch meltwater','melt'],
+ A:['tap','Swing ridge vane','vane'],
+ H:['tap','Slip through clam','clam'],
+ B:['hold','Float in bubble','bubble'],
+ K:['tap','Sweep kelp','kelp'],
+ J:['hold','Catch moon jelly','jelly'],
+ E:['tap','Pulse anemone','anemone'],
+ Y:['hold','Glide with ray','ray']
 };
 // Each row is a named, designed route. Bearings and radii place individual
 // mechanisms around the shared biome, and the last point is the next launch.
@@ -126,7 +118,7 @@ export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=
   let prev=start;
   const gates=[],paths=[],exits=[];
   for(let j=0;j<knots.length;j++){
-   const [a,r,h,c]=knots[j], at=[a,r,j?low+STEP*h/100:low-2], [type,label,tip,kind]=mechanisms[c];
+   const [a,r,h,c]=knots[j], at=[a,r,j?low+STEP*h/100:low-2], [type,label,kind]=mechanisms[c];
    const route=j===1&&i%2===0?coil(prev,at,Math.sign(a-prev[0])):rail(prev,at,7+((i*3+j*7)%12));paths.push(route);
    const outNext=knots[j+1]?.[0]??finish[0],sign=Math.sign(outNext-a)||1;
    const drive=drives[c],nextHeight=knots[j+1]?.[2]??100;
@@ -134,7 +126,7 @@ export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=
    const spread=.17-i*.011;
 
    const pos=route.at(-1),exit=polar(...out),delta=vector(pos,exit).map(n=>n*2);
-   gates.push({type,label,tip:controls[drive],kind,drive,delta,period:2.5-i*.075+((j*7+i)%5)*.09,good:[.5-spread,.5+spread]});
+   gates.push({type,label,kind,drive,delta,period:2.5-i*.075+((j*7+i)%5)*.09,good:[.5-spread,.5+spread]});
    exits.push(exit);prev=out;
   }
   paths.push(rail(prev,finish,4+(i%4)));

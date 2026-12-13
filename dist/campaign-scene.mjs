@@ -1,4 +1,4 @@
-import {carrier,wheelFrame,launchPath} from './drive.mjs';
+import {jawGap,carrier,wheelFrame} from './drive.mjs';
 import * as T from './vendor/three.module.min.js';
 import {campaigns,polar,BASE,STEP} from './campaign-data.mjs';
 import {sample,add,pointAt,mix} from './trail.mjs';
@@ -38,7 +38,6 @@ export function buildBiome(key){
  let seed={tree:406,peak:821,reef:813}[key];const rng=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  const pick=a=>a[Math.floor(rng()*a.length)], colors=ks=>ks.map(c=>m(c));
  const B=colors(K.bark), F=colors(K.foliage), rocks=colors(K.stone), rail=m(K.rail,.34,.12), trims=m(K.trim), green=m(K.plant), soil=m(K.ground), deep=m(K.deep), gold=glow(K.gem), good=glow(0xaef4ce,1.0), pale=sheer(cfg.accent,.31), snow=sheer(0xdffbff,.55), win=glow(0xc1ffac,1.25);
- const signal=new T.MeshBasicMaterial({color:0x50ff92,depthTest:false,depthWrite:false,transparent:true});
  const turf=new T.Group();S.add(turf);
  sc('disc',[0,-5,0],[101,12,91],soil,turf);sc('disc',[0,-13,0],[96,9,86],deep,turf);
  for(let j=0;j<34;j++){
@@ -152,7 +151,16 @@ export function buildBiome(key){
  }
  function makeGate(g,i,s,layer){
   const at=s.paths[i].at(-1),pivot=group(add(at,[0,-1.8,0]),layer),to=s.exits[i];
-  const target=torus(add(to,[0,0,0]),3.5,.34,pale,layer);
+  const jaws=[];
+  const yaw=Math.atan2(at[0],at[2]);
+  // Brass lips at the receiving end make alignment readable from the side.
+  const dock=group(add(to,[0,-2,0]),layer);
+  dock.rotation.y=yaw;
+  for(const k of [-1,1]){
+   sc('box',[k*3.2,.45,0],[.44,1.25,3],rail,dock);
+   sc('ball',[k*3.2,1.6,0],[.72,.72,.72],gold,dock);
+  }
+  if(g.drive!=='catch')sc('box',[0,-.5,0],[3.25,.48,3],trims,dock);
   const type=g.kind;
   if(['fern','kelp','leaf'].includes(type)){for(let j=0;j<9;j++){const t=j%2?1:-1;const a=sc('chip',[-4+j,0,1.7*t],[3.5,.65,1.3],green,pivot);a.rotation.y=t*.6;}rod([-5,0,0],[5,0,0],.69,.45,trims,pivot);}
   else if(['mushroom','pod','sap','anemone','clam','jelly'].includes(type)){
@@ -203,20 +211,29 @@ export function buildBiome(key){
   }
   sc('ball',[0,0,-3],[1.4,1.4,1.4],gold,axle);
   const catcher=group(add(to,[0,-2,0]),layer);
+  catcher.rotation.y=yaw;
   if(g.drive==='catch'){
-   for(const k of [-1,1])sc('chip',[k*2,0,0],[3,.7,3],green,catcher).rotation.z=k*.28;
+   for(const k of [-1,1]){
+    const leaf=group([k*3,0,0],catcher);
+    sc('box',[-k*1.55,0,0],[1.6,.55,2.8],rail,leaf);
+    sc('box',[-k*2.8,.45,0],[.28,.3,2.8],trims,leaf);
+   }
   }
-  const jump=['tap','catch'].includes(g.drive);
-  const points=Array.from({length:19},(_,j)=>{
-   const f=j/18,v=jump?launchPath(at,to,f):carrier(at,g,f/2);
-   return v;
-  });
-  if(jump)points.forEach((v,j)=>{if(j%2)sc('ball',v,[.36,.36,.36],pale,layer);});
-  else if(!wheel){
+  if(['tap','catch'].includes(g.drive)){
+   const frame=group(add(at,[0,4,0]),layer);frame.rotation.y=yaw;
+   for(const k of [-1,1]){
+    rod([k*7,-7,0],[k*7,1,0],.55,.65,trims,frame);
+    const stop=group([0,0,0],frame);jaws.push(stop);
+    sc('box',[k*3,0,0],[3,.8,2.1],trims,stop);
+    sc('box',[k*.5,0,0],[.5,1,2.25],rail,stop);
+    sc('ball',[k*2,0,2.1],[.48,.48,.48],gold,stop);
+   }
+  }else if(!wheel){
+   const points=Array.from({length:19},(_,j)=>carrier(at,g,j/36));
    for(const sign of [-1,1])tube(points.map(v=>add(v,[sign*2,-2,0])),.37,trims,layer,24);
    if(g.drive==='pump')points.forEach((v,j)=>{if(j%3===0)rod(add(v,[-2,-2,0]),add(v,[2,-2,0]),.45,.45,rail,layer);});
   }
-  return {at,to,pivot,target,axle,catcher,wheel,buckets};
+  return {at,to,pivot,jaws,axle,catcher,wheel,buckets};
  }
  function routeFor(s){
   if(stageRoutes.has(s.id))return stageRoutes.get(s.id);
@@ -230,7 +247,6 @@ export function buildBiome(key){
   pin(depart,'START','#b5fcd8',route);pin(stop,'FINISH','#ffd78a',route);
   const marble=sc('ball',depart,[1.9,1.9,1.9],gold,route);
   torus([0,0,0],.92,.055,m(0xffe8c1),marble).rotation.y=.64;
-  const cue=torus(depart,3.35,.42,good,route);cue.visible=false;cue.renderOrder=8;
   const gates=s.gates.map((g,i)=>makeGate(g,i,s,route));
   batch(base);
   const shutters=s.shutters.map((on,i)=>{
@@ -245,7 +261,7 @@ export function buildBiome(key){
    for(const x of [-2,0,2])sc('box',[x,0,0],[.36,1.5,.82],rail,bar).rotation.z=-.38;
    return {frame,bar,plank,closed:plank.material};
   });
-  const out={route,base,fin,marble,cue,gates,shutters};stageRoutes.set(s.id,out);return out;
+  const out={route,base,fin,marble,gates,shutters};stageRoutes.set(s.id,out);return out;
  }
  function activate(s){
   overview.visible=!s;outlines.forEach((o,i)=>o.visible=!s||i!==s.index);
@@ -264,11 +280,10 @@ export function buildBiome(key){
     frame.position.copy(at(.55));frame.lookAt(at(.57));frame.userData.placed=true;
    }
    bar.position.y=run.shutter*8;
-   plank.material=run.shutter>=.85?good:closed;
   });
   r.marble.position.copy(V(run.pos));r.marble.rotation.set(t*2.8,t*1.57,run.pos[0]*.35);
   r.fin.scale.setScalar(run.mode==='won'?1+.13*Math.sin(t*9):1);
-  r.gates.forEach(({at,pivot,target,axle,catcher,wheel,buckets},i)=>{
+  r.gates.forEach(({at,pivot,jaws,axle,catcher,wheel,buckets},i)=>{
    const active=run.mode==='gate'&&run.segment===i,g=s.gates[i],axis=run.axes[i];
    axle.rotation.z=wheel?wheel.angle+axis.x*Math.PI*2:axis.x*6.28+axis.pulse*.42;
    buckets.forEach((tray,k)=>{
@@ -284,13 +299,11 @@ export function buildBiome(key){
     pivot.rotation.z=g.drive==='balance'?axis.v*.65:axis.pulse*.12;
     if(wheel)pivot.rotation.z+=axis.pulse*.56;
    }
-   catcher.scale.x=run.down||active&&run.flight?.caught?1:.18;
+   jaws.forEach((jaw,k)=>jaw.position.x=(k?1:-1)*jawGap(g,axis.x));
+   const folded=active&&run.flight? !run.flight.caught : !run.down;
+   catcher.children.forEach((leaf,k)=>leaf.rotation.z=(k?1:-1)*(folded?1.43:0));
    if(pivot.userData.clam)pivot.userData.clam.rotation.x=run.down?1.3:.18;
-   target.visible=active;target.quaternion.copy(camera.quaternion);
   });
-  r.cue.visible=run.mode==='gate';
-  if(r.cue.visible){const lit=run.window&&!run.flight?.caught;
-   r.cue.material=lit?signal:pale;r.cue.scale.setScalar(lit?1.42:1);r.cue.position.copy(V(add(run.pos,[0,.85,0])));r.cue.quaternion.copy(camera.quaternion);}
  }
  return {S,activate,update};
 }
