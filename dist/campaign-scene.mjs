@@ -392,8 +392,10 @@ export function buildBiome(key){
   overview.visible=!s;outlines.forEach((o,i)=>o.visible=!s||i!==s.index);
   for(let i=0;i<stages.length;i++)stages[i].visible=true;
   for(const r of stageRoutes.values())r.route.visible=false;
-  if(s){const r=routeFor(s);r.route.visible=true;return r;}
+  if(s){const r=routeFor(s);r.route.visible=true;r.marble.visible=true;return r;}
  }
+ // Show another level's track too (the next section of a Full Biome Run), without its marble.
+ function reveal(s){const r=routeFor(s);r.route.visible=true;r.marble.visible=false;return r;}
  function update(s,run,r,t,camera){
   for(const o of atmosphere)if(!s||Math.abs(o.i-s.index)<=1)o.update(t);
   if(!run||!r)return;
@@ -431,5 +433,5 @@ export function buildBiome(key){
    if(pivot.userData.clam)pivot.userData.clam.rotation.x=run.down?1.3:.18;
   });
  }
- return {S,activate,update};
+ return {S,activate,update,reveal};
 }

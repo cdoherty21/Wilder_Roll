@@ -10,6 +10,8 @@ import {loadSettings,saveSettings,haptic} from './settings.mjs';
 import {loadCosmetics,saveCosmetics,awardCosmetic,COSMETICS} from './showcase.mjs';
 import {clueFacing} from './showcase-scene.mjs';
 import {play as playSound,MATERIAL} from './sound.mjs';
+import {climbStatus,Climb,loadClimbRecords,recordClimb,Recorder,loadReplays,storeReplay,createCinematic,STEP as SIM} from './climb.mjs';
+import {buildFinale} from './finale.mjs';
 const $=id=>document.getElementById(id), canvas=$('field'), hud=$('hud');
 const keys=Object.keys(campaigns);
 const store=createStore();
@@ -37,6 +39,11 @@ function boot(){
  // Player look offsets while playing; they ease back after the player lets go.
  let userYaw=0,userPitch=0,lookIdle=99;
  let drag=null,keyboard=false,sound,actionPointer=null,paywallNote='';
+ // Modes beyond a single level: a Full Biome Run (climb), Watch the Climb (cine), and a scripted
+ // camera "shot" (the cinematic intro or a signature finale) that any input skips.
+ let climb=null,cine=null,rec=null,shot=null,acc=0,climbResult=null,pendingOffer=false;
+ const replays=loadReplays(),climbRecords=loadClimbRecords(),finales={};
+ const fmt=x=>{const m=Math.floor(x/60),r=x-m*60;return m?m+':'+r.toFixed(1).padStart(4,'0'):r.toFixed(1)+' s';};
  const touches=new Map();
  const near=(a,b)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a));
  function audible(hz,len=.11){
@@ -60,7 +67,8 @@ function boot(){
  // ---------- showcase HUD ----------
  let missShown=0,missUntil=0,lastShowState='';
  function showHint(){
-  const c=run?.showActive?run.show:null,e=$('showhint');
+  const c=run?.showActive&&!cine?run.show:null,e=$('showhint');
+  if(cine){e.textContent='';e.className='';return;}
   if(run&&c&&c.retries>missShown){missShown=c.retries;missUntil=t+3.2;haptic(settings,'warning');sfx(c.type,'miss');}
   if(c&&t<missUntil){e.textContent=c.reason+' Try again.';e.className='miss';return;}
   e.className='';
@@ -85,16 +93,49 @@ function boot(){
  }
  // ---------- secret route ----------
  function drawRoute(){
-  const chip=$('routechip'),can=s?.id==='tree-3'&&cosmetics.secretSeen&&run&&run.mode!=='won'&&(!run.show||run.show.canChooseRoute());
+  const chip=$('routechip'),can=!cine&&s?.id==='tree-3'&&cosmetics.secretSeen&&run&&run.mode!=='won'&&(!run.show||run.show.canChooseRoute());
   chip.hidden=!can;if(!can)return;
   const hollow=run.route==='hollow';chip.setAttribute('aria-pressed',String(hollow));
   chip.textContent=hollow?'Route: Hollow ✓ (H)':'Route: Basket · try Hollow (H)';
  }
  function toggleRoute(){
   if(!run||$('routechip').hidden)return;
-  run.setRoute(run.route==='hollow'?'main':'hollow');drawRoute();audible(run.route==='hollow'?520:420,.08);
+  run.setRoute(run.route==='hollow'?'main':'hollow');rec?.input(run.route==='hollow'?'H':'h');drawRoute();audible(run.route==='hollow'?520:420,.08);
  }
  function getSelected(){return campaigns[key].stages[index];}
+ const stagesOf=()=>campaigns[key].stages;
+ const status=()=>climbStatus(stagesOf(),saved,i=>!locked(i));
+ // ---------- scripted camera shots ----------
+ function finaleFor(k){return finales[k]||=buildFinale(k,campaigns[k].stages.at(-1).end,biome.S);}
+ function startFinale(){
+  const f=finaleFor(key);f.start({reducedMotion:settings.reducedMotion});
+  shot={kind:'finale',f,tick:dt=>f.tick(dt,ev=>{
+   if(ev==='catch'){sfx('tree','finish');haptic(settings,'success');}
+   else if(ev==='clink'||ev==='reveal')sfx('peak',ev==='clink'?'catch':'finish');
+   else if(ev.startsWith('click'))sfx('reef','tick');
+   else if(ev==='surface'){sfx('reef','surface');haptic(settings,'light');}
+  }),stop:()=>f.stop()};
+  $('skipbtn').hidden=false;
+ }
+ function endShot(sync=true){
+  if(!shot)return;shot.stop?.();const last=sync&&shot.look?{look:shot.look.toArray()}:null;shot=null;
+  // Hand the camera back without a jump.
+  if(last){look.set(...last.look);goal.copy(look);const d=camera.position.clone().sub(look);dist=distTo=Math.max(120,d.length());zoom=zoomTo=1;
+   yaw=yawTo=Math.atan2(d.x,d.z);pitch=pitchTo=Math.asin(clamp(d.y/d.length(),-.99,.99));}
+  if(!cine)$('skipbtn').hidden=true;
+  if(pendingOffer&&sync&&run){pendingOffer=false;$('offer').hidden=false;}
+  if(climb?.mode==='done'||run?.mode==='won')fit();
+  drawUI();
+ }
+ function introShot(){
+  // Watch the Climb opens close on the final mechanism, then pulls back over the whole biome.
+  const st=stagesOf(),top=st.at(-1),n=top.gates.length,P=top.paths[n-1].at(-1),[cx,cz]=spine(key,P[1]);
+  let o=[P[0]-cx,0,P[2]-cz];const l=Math.hypot(o[0],o[2])||1;o=[o[0]/l,0,o[2]/l];
+  const close=[P[0]+o[0]*80,P[1]+22,P[2]+o[2]*80],far=[o[0]*mapDistance(key,camera.aspect)*.95,BASE+STEP*6.2,o[2]*mapDistance(key,camera.aspect)*.95],mid=[0,BASE+STEP*4.7,0];
+  const D=settings.reducedMotion?1.5:5.2;let t=0;
+  return {kind:'intro',tick:dt=>{t+=dt;const k=settings.reducedMotion?1:Math.min(1,Math.max(0,(t-1.4)/3.6)),e=k*k*(3-2*k);
+   const L=(a,b)=>a.map((v,i)=>v+(b[i]-v)*e);return {cam:L(close,far),look:L(P,mid),done:t>=D};}};
+ }
  function setBiome(k,render=true){
   if(!campaigns[k])return;
   if(biome)scene.remove(biome.S);key=k;biome=cache[k]||=(buildBiome(k));scene.add(biome.S);
@@ -148,6 +189,10 @@ function boot(){
    else if(previous[d.id]?.done){const old=document.createElement('small');old.textContent='Original route cleared';label.append(old);}
    bt.append(n,label);bt.addEventListener('click',()=>choose(i,true));li.append(bt);return li;
   });$('levels').replaceChildren(...nodes);choose(index);
+  const st=status(),r=climbRecords[key]||{};
+  $('climbinfo').textContent=st.unlocked?'One continuous climb through all 10 levels on a single clock.'+(r.clean?' Clean best '+fmt(r.clean.time)+'.':'')+(r.assisted?' Assisted best '+fmt(r.assisted.time)+'.':'')
+   :st.needsFullGame?'Needs the full game: the climb passes through all 10 levels.':'Clear all 10 levels to unlock ('+st.cleared+'/10 cleared).';
+  $('climbstart').hidden=!st.unlocked;$('watchclimb').hidden=!st.allCleared;
  }
  function setPaused(on){
   if(!run)on=false;
@@ -161,6 +206,7 @@ function boot(){
  }
  function map(){
   setPaused(false);releaseAll(true);
+  if(shot)endShot(false);pendingOffer=false;climb=null;cine=null;rec=null;$('cinetag').hidden=true;$('skipbtn').hidden=true;$('climbbtns').hidden=true;$('offer').hidden=true;
   canvas.setAttribute('aria-label','Biome map. Drag to orbit, pinch or scroll to zoom.');run=null;s=null;vis=biome.activate(null);aura.visible=true;ui='';keyboard=false;actionPointer=null;
   document.body.classList.remove('play');$('menu').hidden=false;hud.hidden=true;$('mapbtn').hidden=true;
   $('head').textContent='Wilder Roll';$('mapmode').textContent='Whole biome';
@@ -169,13 +215,66 @@ function boot(){
  function enter(j=index){
   if(locked(j)){index=j;map();choose(j,true);return;}
   setPaused(false);
-  drag=null;index=j;s=getSelected();run=new Run(s);vis=biome.activate(s);aura.visible=false;ui='';lastMode='';keyboard=false;actionPointer=null;
+  if(shot)endShot();climb=null;cine=null;$('cinetag').hidden=true;$('skipbtn').hidden=true;$('climbbtns').hidden=true;$('offer').hidden=true;acc=0;
+  drag=null;index=j;s=getSelected();run=new Run(s);rec=new Recorder(s);vis=biome.activate(s);aura.visible=false;ui='';lastMode='';keyboard=false;actionPointer=null;
   document.body.classList.add('play');$('menu').hidden=true;hud.hidden=false;$('mapbtn').hidden=false;
   $('head').textContent=s.name;$('mapmode').textContent=campaigns[key].name+' · level '+String(index+1).padStart(2,'0')+' / 10';
   $('viewtitle').textContent=s.launch+' → '+s.arrival;
   follow=true;userYaw=userPitch=0;pitchTo=.17;zoomTo=1;yawTo=near(yaw,bearing(key,s.start));fit();drawUI();
   missShown=0;missUntil=0;lastShowState='';dressMarble(vis);drawRoute();showHint();
   canvas.setAttribute('aria-label','Marble machine. Press Space, click or tap to play. Arrow keys or two fingers look around.');canvas.focus({preventScroll:true});
+ }
+ // ---------- Full Biome Run ----------
+ function playView(label){
+  setPaused(false);drag=null;aura.visible=false;ui='';lastMode='';keyboard=false;actionPointer=null;acc=0;
+  document.body.classList.add('play');$('menu').hidden=true;hud.hidden=false;$('mapbtn').hidden=false;$('offer').hidden=true;
+  $('mapmode').textContent=campaigns[key].name+' · '+label;
+  follow=true;userYaw=userPitch=0;pitchTo=.17;zoomTo=1;yawTo=near(yaw,bearing(key,s.start));fit();
+  missShown=0;missUntil=0;lastShowState='';dressMarble(vis);
+ }
+ function showSection(){
+  s=climb.stage;run=climb.machine;vis=biome.activate(s);if(climb.index<9)biome.reveal(stagesOf()[climb.index+1]);
+  dressMarble(vis);missShown=0;missUntil=0;lastShowState='';
+  $('head').textContent=s.name;$('viewtitle').textContent='Section '+(climb.index+1)+'/10 · '+s.launch+' → '+s.arrival;
+ }
+ function startClimb(){
+  if(!status().unlocked)return;
+  if(shot)endShot();cine=null;rec=null;climbResult=null;$('cinetag').hidden=true;
+  climb=new Climb(stagesOf(),{canPlay:i=>!locked(i)});index=0;
+  showSection();playView('Full Biome Run');drawRoute();showHint();drawUI();
+  canvas.setAttribute('aria-label','Full Biome Run. Press Space, click or tap to play. R restarts from the bottom.');canvas.focus({preventScroll:true});
+ }
+ function restartClimb(){if(!climb)return;climb.restart();climbResult=null;showSection();fit();ui='';drawUI();}
+ function onHandoff(){
+  showSection();ui='';sfx(key,'tick');haptic(settings,'light');
+  if(keyboard||actionPointer!==null)run.down=true;
+  drawUI();
+ }
+ function onClimbDone(){
+  const r=recordClimb(climbRecords,key,{time:climb.time,assisted:climb.assisted});
+  climbResult=(climb.assisted?'Assisted run ':'Clean run ')+fmt(climb.time)+(r.better?(climb.assisted?' · best assisted time':' · new record!'):'')+(climb.assisted?' · assisted runs never replace a clean record':'');
+  audible(870,.24);setTimeout(()=>audible(1125,.27),145);haptic(settings,'success');
+  ui='';drawUI();startFinale();
+ }
+ // ---------- Watch the Climb ----------
+ function startCine(){
+  if(!status().allCleared)return;
+  if(shot)endShot();climb=null;rec=null;
+  cine=createCinematic(stagesOf(),replays);index=0;s=cine.sections[0].stage;run=cine.machine;vis=biome.activate(s);
+  playView('Watch the Climb');$('head').textContent='Watch the Climb';$('viewtitle').textContent=cine.title;
+  $('cinetag').hidden=false;$('cinetag').textContent=cine.title;$('skipbtn').hidden=false;
+  shot=introShot();drawUI();canvas.focus({preventScroll:true});
+ }
+ function cineHandoff(){s=cine.sections[cine.index].stage;run=cine.machine;vis=biome.activate(s);if(cine.index<9)biome.reveal(stagesOf()[cine.index+1]);dressMarble(vis);ui='';drawUI();}
+ function skip(){
+  if(shot?.kind==='finale'){endShot();return true;}
+  if(cine){map();return true;}
+  return false;
+ }
+ function maybeOffer(wasCleared){
+  const st=status();if(!st.allCleared||wasCleared)return;
+  $('offertext').textContent='All 10 '+campaigns[key].name+' levels cleared! '+(st.unlocked?'The Full Biome Run is unlocked. ':'')+'Watch the whole climb from the bottom?';
+  if(shot?.kind==='finale')pendingOffer=true;else $('offer').hidden=false;
  }
  function fit(){
   if(s){goal.set(0,s.low+STEP*.43,0);distTo=Math.max(338,216/camera.aspect);}
@@ -185,6 +284,7 @@ function boot(){
  new ResizeObserver(resize).observe(canvas);
  function drawUI(){
   if(!run)return;
+  if(climb||cine)return drawRunUI();
   const state=run.mode,n=s.gates.length,idx=run.segment;
   $('runclock').textContent=(settings.timer?run.elapsed.toFixed(1)+' s · ★★★ '+run.target+' s':'')+(saved[s.id]?.best?(settings.timer?' · ':'')+'Best '+saved[s.id].best.toFixed(1)+' s':'');
   $('glass').dataset.state=state;$('glass').dataset.part=String(idx+1);$('glass').dataset.level=s.id;
@@ -200,24 +300,59 @@ function boot(){
   $('runlabels').textContent=summary[state];
   $('dots').replaceChildren(...Array.from({length:n},(_,j)=>{const b=document.createElement('b');if(j<idx||state==='won')b.className='done';if(j===idx&&state==='gate')b.className='live';return b;}));
  }
+ function drawRunUI(){
+  const keycap=matchMedia('(pointer: coarse)').matches?'Tap':'Space';
+  $('glass').dataset.state=cine?'cine':climb.mode==='done'?'climbdone':run.mode;$('glass').dataset.level=s.id;$('glass').dataset.part=String((climb||cine).index+1);
+  if(cine){
+   $('runlabels').textContent=cine.label();$('runclock').textContent='2× speed · Skip: '+keycap+' or Esc';
+   $('cinetag').textContent=cine.title;
+  }else{
+   const r=climbRecords[key]||{};
+   $('runclock').textContent=(settings.timer?fmt(climb.time):'')+(climb.assisted?' · assisted':'')+(r.clean?' · Best '+fmt(r.clean.time):'');
+   const lost=climb.lost;$('climbbtns').hidden=!lost;
+   $('runlabels').textContent=climb.mode==='done'?climbResult+' · Map · '+keycap:lost?'Fell · '+keycap+': retry section (assisted) · R: restart from bottom':climb.mode==='ready'?'Full Biome Run · '+keycap+' to start':'Section '+(climb.index+1)+'/10 · '+s.name;
+  }
+  const token=[(climb||cine).index,run.mode,climb?.mode].join('|');if(token===ui)return;ui=token;
+  const at=(climb||cine).index,done=climb?.mode==='done'||cine?.done;
+  $('dots').replaceChildren(...Array.from({length:10},(_,j)=>{const b=document.createElement('b');if(j<at||done)b.className='done';else if(j===at)b.className='live';return b;}));
+ }
  function press(){
   if(!run||paused)return;
+  if(shot?.kind==='finale'||cine){skip();return;}
+  if(climb){
+   if(climb.mode==='done'){map();return;}
+   unlockSound();const lost=climb.lost;climb.press();if(lost){ui='';sfx(key,'tick');}drawUI();return;
+  }
   if(run.mode==='won'){
    if(index===9)map();
    else if(locked(index+1)){paywallNote='You finished the free part of '+campaigns[key].name+'.';index++;map();choose(index,true);}
    else enter(index+1);
    return;
   }
-  unlockSound();const before=run.mode;run.press();if(before!==run.mode)audible(run.mode==='fall'?160:545);drawUI();
+  unlockSound();
+  if(rec){if(run.mode==='ready'||(run.mode==='lost'&&!run.checkpoint))rec.restart(run.axes);rec.input('p');}
+  const before=run.mode,catching=run.flight&&!run.flight.caught;run.press();
+  if(catching&&run.flight?.caught){sfx(key,'catch');haptic(settings,'light');}
+  else if(before!==run.mode)sfx(key,run.mode==='fall'?'miss':'tick');drawUI();
  }
- function release(cancel=false){if(!run)return;const before=run.mode;run.release(cancel);if(before!==run.mode)audible(run.mode==='fall'?145:655);drawUI();}
+ function release(cancel=false){if(!run||cine)return;if(climb){climb.release(cancel);drawUI();return;}
+  if(rec&&run.down)rec.input(cancel?'c':'r');
+  const before=run.mode;run.release(cancel);if(before!==run.mode)sfx(key,run.mode==='fall'?'miss':'tick');drawUI();}
  for(const k of keys)$('b-'+k).addEventListener('click',()=>{index=0;setBiome(k);});
  $('enter').addEventListener('click',()=>enter());$('mapbtn').addEventListener('click',()=>{map();$('enter').focus({preventScroll:true});});
  $('pausebtn').addEventListener('click',()=>setPaused(true));
  $('routechip').addEventListener('click',e=>{e.stopPropagation();toggleRoute();canvas.focus({preventScroll:true});});
  $('resume').addEventListener('click',()=>setPaused(false));
- $('restartbtn').addEventListener('click',()=>enter(index));
- $('pauserestart').addEventListener('click',()=>enter(index));
+ const restart=()=>{if(cine)return;if(climb){setPaused(false);restartClimb();}else enter(index);};
+ $('restartbtn').addEventListener('click',restart);
+ $('pauserestart').addEventListener('click',restart);
+ $('skipbtn').addEventListener('click',()=>{skip();canvas.focus({preventScroll:true});});
+ $('climbstart').addEventListener('click',()=>startClimb());
+ $('watchclimb').addEventListener('click',()=>startCine());
+ $('offerwatch').addEventListener('click',()=>{$('offer').hidden=true;startCine();});
+ $('offerclose').addEventListener('click',()=>{$('offer').hidden=true;canvas.focus({preventScroll:true});});
+ $('retrysection').addEventListener('click',()=>{if(climb?.lost){climb.press();climb.release();ui='';drawUI();}canvas.focus({preventScroll:true});});
+ $('restartclimb').addEventListener('click',()=>{restartClimb();canvas.focus({preventScroll:true});});
  $('pausemap').addEventListener('click',()=>map());
  $('buy').addEventListener('click',()=>store.purchase());
  $('restore').addEventListener('click',()=>store.restore());
@@ -238,7 +373,7 @@ function boot(){
  store.subscribe(()=>{if(!run)fillMenu();drawSettings();});
  store.init();
  // Read-only hooks for automated browser playtests (inputs still go through real key events).
- window.wilder.debug={get cosmetics(){return JSON.parse(JSON.stringify(cosmetics));},get userYaw(){return userYaw;},get run(){return run;},get level(){return s?.id||null;},get paused(){return paused;},get saved(){return JSON.parse(JSON.stringify(saved));}};
+ window.wilder.debug={get climb(){return climb&&{index:climb.index,time:climb.time,assisted:climb.assisted,mode:climb.mode,lost:climb.lost,handoffs:climb.handoffs,sectionRetries:climb.sectionRetries,result:climbResult};},get cine(){return cine&&{index:cine.index,done:cine.done,title:cine.title,label:cine.label(),sources:cine.sections.map(x=>x.source)};},get shot(){return shot?.kind||null;},get cosmetics(){return JSON.parse(JSON.stringify(cosmetics));},get userYaw(){return userYaw;},get run(){return run;},get level(){return s?.id||null;},get paused(){return paused;},get saved(){return JSON.parse(JSON.stringify(saved));}};
  drawSettings();
  // ---------- input ----------
  // One finger / Space / left click = the machine. Looking around never uses
@@ -307,8 +442,9 @@ function boot(){
    if(paused||e.target.closest?.('button'))return;
    e.preventDefault();if(!e.repeat&&!keyboard&&actionPointer===null){keyboard=true;press();}
   }
+  else if(e.key==='Escape'&&(cine||shot?.kind==='finale')){e.preventDefault();skip();}
   else if((e.key==='Escape'||e.key==='p'||e.key==='P')&&run){e.preventDefault();setPaused(!paused);}
-  else if((e.key==='r'||e.key==='R')&&run){enter(index);}
+  else if((e.key==='r'||e.key==='R')&&run){restart();}
   else if((e.key==='h'||e.key==='H')&&run&&!paused){e.preventDefault();toggleRoute();}
   else if(e.key.startsWith('Arrow')&&(run?!paused:e.target===canvas)){e.preventDefault();
    const dx=e.key==='ArrowLeft'?-14:e.key==='ArrowRight'?14:0,dy=e.key==='ArrowUp'?12:e.key==='ArrowDown'?-12:0;
@@ -329,24 +465,37 @@ function boot(){
   if(slow>35&&dpr>1){dpr=Math.max(1,dpr-.2);renderer.setPixelRatio(dpr);resize();slow=0;}
   if(!run&&!drag&&!pinch&&!settings.reducedMotion)yawTo+=dt*.075;
   if(run&&!paused){
-   const steps=Math.max(1,Math.ceil(dt/.03));for(let i=0;i<steps;i++)run.tick(dt/steps);
+   // Fixed-step simulation, so recorded inputs replay exactly. Watch the Climb runs at 2x.
+   const speed=cine?2:1;acc=Math.min(acc+dt*speed,.25*speed);
+   if(shot?.kind==='intro')acc=0;
+   while(acc>=SIM){
+    acc-=SIM;
+    if(cine){const ev=cine.tick();run=cine.machine;if(ev==='handoff')cineHandoff();else if(ev){startFinale();break;}}
+    else if(climb){const ev=climb.tick(SIM);if(ev==='handoff')onHandoff();else if(ev==='done'){onClimbDone();break;}}
+    else{run.tick(SIM);rec?.tick();}
+   }
    lookIdle+=dt;
    if(lookIdle>2.5){const k=Math.exp(-dt*1.6);userYaw*=k;userPitch*=k;}
    // While a showcase runs, frame the whole mechanism (steady, no chasing a missed marble).
    const sc=run.showActive?run.show.frame:null;zoomTo=sc?.74:1;
    if(follow){const pos=run.mode==='ready'?s.start:sc?sc.at(sc.D*.5,sc.H*.5+sc.D*.06,0):run.pos;const [cx,cz]=trackingPoint(key,pos);
     yawTo=near(yaw,bearing(key,pos)+.08+userYaw);pitchTo=.17+userPitch;
-    goal.set(cx,s.low+STEP*.43+(pos[1]-s.low-STEP*.5)*.74,cz);}
+    // In a continuous climb, look a little ahead so the next landing reads as the camera pans up.
+    goal.set(cx,s.low+STEP*.43+(pos[1]-s.low-STEP*.5)*.74+(climb||cine?STEP*.12:0),cz);}
    if(lastMode!==run.mode){
-    lastMode=run.mode;if(run.mode==='won'){
+    lastMode=run.mode;if(run.mode==='won'&&!climb&&!cine){
+     const wasCleared=status().allCleared;
      const r=saved[s.id]||={};r.done=true;r.stars=Math.max(r.stars||0,run.stars);if(!run.usedCheckpoint&&(!r.best||run.elapsed<r.best))r.best=run.elapsed;
      try{localStorage.setItem('smallwonders-campaign-2',JSON.stringify(saved));}catch{}
      audible(870,.24);setTimeout(()=>audible(1125,.27),145);haptic(settings,'success');
+     if(rec)storeReplay(replays,s,rec,{elapsed:run.elapsed,usedCheckpoint:run.usedCheckpoint,route:run.routeTaken});
+     if(index===9)startFinale();
+     maybeOffer(wasCleared);
      if(run.routeTaken==='hollow'){
       r.hollow=true;try{localStorage.setItem('smallwonders-campaign-2',JSON.stringify(saved));}catch{}
       if(awardCosmetic(cosmetics,'heartwood')){saveCosmetics(cosmetics);dressMarble(vis);drawSettings();toast('Secret route! '+COSMETICS.heartwood.name+' marble finish unlocked and equipped. Change it in Settings.',6000);}
      }
-    }else if(run.mode==='gate')audible(408,.10);
+    }else if(run.mode==='gate')sfx(key,'tick');
     else if(run.mode==='fall')haptic(settings,'warning');
    }
    drawUI();showHint();drawRoute();
@@ -356,6 +505,18 @@ function boot(){
     toast('You spotted a carved spiral on the back of the hollow bough. A second route: choose it with the Route button (or H) before you flick.',7000);
    }
   }
+  if(shot){
+   const fr=shot.tick(dt);shot.last=fr;
+   if(!shot.cam){shot.cam=shot.kind==='intro'?new T.Vector3(...fr.cam):camera.position.clone();shot.look=shot.kind==='intro'?new T.Vector3(...fr.look):look.clone();}
+   const k=1-Math.exp(-dt*(settings.reducedMotion?1.6:3.2));shot.cam.lerp(new T.Vector3(...fr.cam),k);shot.look.lerp(new T.Vector3(...fr.look),k);
+   camera.position.copy(shot.cam);camera.lookAt(shot.look);scene.fog.near=600;scene.fog.far=7000;
+   const mood=shot.kind==='finale'?fr.mood:0;sun.intensity=2.25+(key==='tree'?1.3:.4)*mood;h.intensity=2+(key==='reef'?.9:.3)*mood;
+   biome.update(s,run,vis,t,camera);if(fr.marble&&vis?.marble)vis.marble.position.set(...fr.marble);
+   (skies[key]??=horizon(key))(renderer,camera,t,shot.look.y/(STEP*10));renderer.render(scene,camera);
+   if(fr.done){const wasCine=!!cine&&shot.kind==='finale';endShot();if(wasCine)map();}
+   return;
+  }
+  sun.intensity=2.25;h.intensity=2;
   const f=1-Math.exp(-Math.min(dt,.13)*(settings.reducedMotion?3.2:5.4));look.lerp(goal,s&&key!=='tree'&&dist<550?1-Math.exp(-dt*(settings.reducedMotion?8:16)):f);dist+=(distTo-dist)*f;
   yaw+=(yawTo-yaw)*f;pitch+=(pitchTo-pitch)*f;zoom+=(zoomTo-zoom)*f;
   let r=dist*zoom;camera.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*r,look.y+Math.sin(pitch)*r,look.z+Math.cos(yaw)*Math.cos(pitch)*r);

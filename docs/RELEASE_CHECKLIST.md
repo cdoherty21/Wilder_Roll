@@ -34,11 +34,16 @@ Requirements checked against official docs on 2026-12-13:
 - [x] Mobile paywall UI, tested in a desktop browser with a test-only fake store (`test/browser/paywall.cjs`). Checked: lock badges, localized price button, Restore purchases, "Try another biome", unlocking after purchase, pause and settings.
 - [x] `android/`: Gradle `assembleDebug` builds `app-debug.apk`, and `bundleRelease` builds an **unsigned** `app-release.aab`. The APK manifest shows targetSdk 37, the `com.android.vending.BILLING` permission, and the game files bundled inside the app.
 - [x] The Play Billing plugin (`WilderStorePlugin.java`) compiles against Billing 9.2.1 with no deprecation warnings.
+- [x] Showcase levels (Redwood 3, Ocean 3, Alpine 1) play in the browser to a finish, with keyboard input, in every variant: safe and risky root-bridge crossings, a missed flick, both reef shelves, a successful and a failed ice-bridge crossing, and the secret hollow route (clue found by orbiting, route chosen with H, Heartwood finish still unlocked and equippable after a reload) (`test/browser/showcase.cjs`).
+- [x] Full Biome Run, Watch the Climb and the signature finishes in the browser (`test/browser/climb.cjs`); see the PR notes for what each check covered. Unit tests cover the 10-clear unlock, old saves, free vs paid access, continuous handoffs, clean vs assisted records, exact input replay, and the cinematic not changing storage.
+- [ ] After `npx cap sync`, rebuild the APK so the new files are bundled (the APK built for the store prep predates the showcases).
 
 ### Needs a Windows PC with Android Studio, or an Android device (not verifiable in the container: no emulator/KVM)
 - [ ] Install the debug APK on a phone or emulator and play levels 1–3 of each biome. Check that levels 4–10 show the paywall, that pause/resume works after switching apps, and that the game plays in airplane mode.
 - [ ] Touch feel on small screens: tap, hold and release; two-finger look during play; drag/pinch on the map.
-- [ ] Haptics on a real device (`@capacitor/haptics`).
+- [ ] Haptics on a real device (`@capacitor/haptics`): light pulses on clean catches and landings, a success pattern at finishes. **Not felt on any device yet;** on iOS they are unverified until someone tests them on an iPhone.
+- [ ] Performance of the showcases, the Full Biome Run (two tracks visible at once) and the finales on a low-end Android phone and an older laptop. The game drops its pixel ratio when frames are slow, but only a software renderer was measured here, which says little about real devices. iOS performance is unverified.
+- [ ] Listen to the new sounds (wood, ice, underwater/surface) on phone speakers. They were only checked for errors in the container, which has no audio output.
 
 ### Needs store accounts (you enroll; nothing here was purchased or registered)
 - [ ] Google Play Console developer account. Apple Developer Program membership (needed for anything iOS beyond a simulator).
