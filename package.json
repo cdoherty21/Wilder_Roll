@@ -1,0 +1,23 @@
+{
+  "name": "wilder-roll",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wilder Roll: a 3D marble-machine climb. Static web build in dist/, wrapped by Capacitor for iOS and Android.",
+  "type": "module",
+  "scripts": {
+    "serve": "python3 -m http.server 8000 --directory dist",
+    "test": "node --test \"test/*.test.mjs\"",
+    "cap:sync": "cap sync",
+    "android:open": "cap open android",
+    "ios:open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  }
+}
