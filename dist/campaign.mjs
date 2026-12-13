@@ -140,7 +140,7 @@ function boot(){
   if(!campaigns[k])return;
   if(biome)scene.remove(biome.S);key=k;biome=cache[k]||=(buildBiome(k));scene.add(biome.S);
   document.body.dataset.biome=k;
-  scene.fog=new T.Fog(k==='tree'?0x65897b:k==='peak'?0x998fa9:0x236685,3000,6000);
+  scene.fog=new T.Fog(k==='tree'?0x7a8a6c:k==='peak'?0x998fa9:0x236685,3000,6000);
   h.color.setHex(k==='peak'?0xe9f5ff:k==='reef'?0xc5fff3:0xffedd1);h.groundColor.setHex(k==='reef'?0x587caf:0x748a9e);
   sun.color.setHex(k==='peak'?0xe4f4ff:k==='reef'?0xc8fff4:0xffd8a0);rim.color.setHex(k==='reef'?0xa3bdff:k==='peak'?0xbbc5fd:0xa4f8ca);
   aura.material.color.setHex(campaigns[k].accent);

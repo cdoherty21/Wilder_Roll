@@ -5,6 +5,7 @@ import {campaigns,polar,BASE,STEP} from './campaign-data.mjs';
 import {sample,add,pointAt,mix} from './trail.mjs';
 import {showcaseType} from './showcase.mjs';
 import {buildShowcase,updateShowcase} from './showcase-scene.mjs';
+import {dressBiome} from './dressing.mjs';
 const V=p=>new T.Vector3(...p);
 const shape={ico:new T.IcosahedronGeometry(1,1),chip:new T.IcosahedronGeometry(1,0),ball:new T.SphereGeometry(1,21,15),disc:new T.CylinderGeometry(1,1,1,32),cone:new T.ConeGeometry(1,1,7),box:new T.BoxGeometry(1,1,1)};
 const m=(c,r=.75,met=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:met,flatShading:r>.53});
@@ -205,8 +206,7 @@ export function buildBiome(key){
    }});
    if(i===9){
     const [x,z]=spine(key,hi);
-    sc('disc',[x,hi+12,z],[440,.38,440],surf,env);
-    for(let n=0;n<6;n++)torus([x,hi+13,z],95+n*53,1.1,surf,env,true);
+    void x;void z;void surf;
    }
   }
   if(key==='tree'){
@@ -240,6 +240,7 @@ export function buildBiome(key){
 
 
  }
+ dressBiome(key,cfg,S,atmosphere,rng);
  for(const part of S.children)part.userData.terrain=true;
  const overview=new T.Group();S.add(overview);
  const mins=cfg.stages.map(s=>s.start);
@@ -397,7 +398,7 @@ export function buildBiome(key){
  // Show another level's track too (the next section of a Full Biome Run), without its marble.
  function reveal(s){const r=routeFor(s);r.route.visible=true;r.marble.visible=false;return r;}
  function update(s,run,r,t,camera){
-  for(const o of atmosphere)if(!s||Math.abs(o.i-s.index)<=1)o.update(t);
+  for(const o of atmosphere)if(!s||o.i<0||Math.abs(o.i-s.index)<=1)o.update(t);
   if(!run||!r)return;
   r.shutters.forEach((gate,i)=>{
    if(!gate)return;

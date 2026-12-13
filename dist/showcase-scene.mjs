@@ -68,6 +68,9 @@ function chainScene(s,kit){
  for(const z of [-2.6,2.6])mesh(G.box,dark,[geo.bridgeLen/2,.9,z],[geo.bridgeLen,.7,.6],hinge);
  for(let j=1;j<6;j++)mesh(G.rod,dark,[geo.bridgeLen*j/6,-.4,0],[.5,5.6,.5],hinge).rotation.x=Math.PI/2;
  mesh(G.ball,brass,[0,0,0],[1.4,1.4,1.4],hinge);
+ // Rope railings on posts, like a little rope bridge.
+ for(const z of [-3,3]){for(let j=0;j<=4;j++)mesh(G.rod,dark,[geo.bridgeLen*j/4,2.6,z],[.35,4.4,.35],hinge);
+  mesh(G.rod,rope,[geo.bridgeLen/2,4.6,z],[.22,geo.bridgeLen,.22],hinge).rotation.z=Math.PI/2;}
  // Last flight, drawn as dots so a miss shows where the marble went.
  s.trail=[];const dot=new T.MeshBasicMaterial({color:0xfff1c4,transparent:true,opacity:.8,depthWrite:false});
  for(let j=0;j<28;j++){const n=mesh(G.ball,dot.clone(),[0,0,0],[.55,.55,.55],W);n.visible=false;s.trail.push(n);}
@@ -147,6 +150,11 @@ function bubbleScene(s,kit){
  const col={low:0xff8fa8,high:0xffd27a,sand:0x7d8f98,spines:0xff4b4b};
  for(let j=1;j<bands.length;j++){const a=bands[j-1],b=bands[j];if(b.y<=a.y)continue;mesh(G.box,glowMat(col[a.res],.55),[0,(a.y+b.y)/2,0],[1.3,b.y-a.y+.05,1.3],post);}
  s.marker=mesh(G.box,new T.MeshBasicMaterial({color:0xffffff}),[0,0,0],[3.4,.45,1.6],post);
+ // A glass column with brass bands around the rising bubble.
+ const brassBand=mat(0xd9a441,.32,{metalness:.55});
+ const glass=new T.Mesh(new T.CylinderGeometry(7.5,7.5,geo.spines+2,20,1,true),clear(0xd8ffff,.16));glass.position.set(.05*D,geo.spines/2,0);L.add(glass);
+ for(const y of [0,geo.spines*.5,geo.spines+1]){const band=new T.Mesh(new T.TorusGeometry(7.7,.6,6,24),brassBand);band.rotation.x=Math.PI/2;band.position.set(.05*D,y,0);L.add(band);}
+ s.rising=[];for(let j=0;j<10;j++){const b=mesh(G.ball,clear(0xeaffff,.45),[.05*D+Math.sin(j*2.3)*4,0,Math.cos(j*1.7)*4],[.9,.9,.9],L);s.rising.push(b);}
  s.bubble=mesh(G.ball,clear(0xbaffff,.33),[0,0,0],[1,1,1],W);
  s.ring=new T.Mesh(new T.TorusGeometry(1,.06,6,24),new T.MeshBasicMaterial({color:0xe8ffff,transparent:true,opacity:.6}));W.add(s.ring);
 }
@@ -157,6 +165,7 @@ function bubbleUpdate(s,c,t,camera){
  s.marker.position.y=c&&['rising','falling','landed'].includes(c.state)?(c.state==='rising'?c.y:c.popAt??c.y):-999;
  s.marker.visible=s.marker.position.y>-900;
  s.kelp.forEach((g,j)=>g.rotation.z=.25*Math.sin(t*1.3+j));
+ const top=s.geo.spines;s.rising.forEach((b,j)=>{b.position.y=((t*9+j*top/10)%top);});
 }
 
 // ------------------------------------------------------------------ ALPINE

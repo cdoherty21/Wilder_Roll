@@ -48,9 +48,9 @@ export function buildFinale(key,end,parent){
   for(let i=0;i<26;i++){const m=new T.Mesh(new T.SphereGeometry(1,8,6),mist);m.position.copy(V(add(add(add(end,out,44),up,-170),side,(Math.random()-.5)*70)));m.scale.setScalar(4+Math.random()*8);g.add(m);f.mist.push(m);}
  }else{
   // The sea surface above the top of the reef, and expanding ripples.
-  f.surfaceY=end[1]+46;
+  f.surfaceY=end[1]+12;   // the permanent sea surface (dressing.mjs)
   const sea=new T.Mesh(new T.CircleGeometry(2600,48),new T.MeshStandardMaterial({color:0x8fe3f0,transparent:true,opacity:.55,roughness:.1,metalness:.1,side:T.DoubleSide,depthWrite:false}));
-  sea.rotation.x=-Math.PI/2;sea.position.set(end[0],f.surfaceY,end[2]);g.add(sea);f.sea=sea;
+  sea.rotation.x=-Math.PI/2;sea.position.set(end[0],f.surfaceY+.2,end[2]);sea.scale.setScalar(.12);g.add(sea);f.sea=sea;   // a brighter patch where the marble breaks through
   f.ripples=[];const rm=()=>new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false});
   for(let i=0;i<5;i++){const r=new T.Mesh(new T.TorusGeometry(1,.35,6,40),rm());r.rotation.x=Math.PI/2;r.position.set(end[0],f.surfaceY+.3,end[2]);g.add(r);f.ripples.push(r);}
   f.bubbles=[];const bm=new T.MeshBasicMaterial({color:0xd8ffff,transparent:true,opacity:.5,depthWrite:false});
@@ -76,10 +76,10 @@ export function buildFinale(key,end,parent){
   }else if(key==='peak'){
    f.tex.offset.y-=dt*1.6;f.mist.forEach((m,i)=>{m.position.y+=Math.sin(t*2+i)*.05;});
    once('clink',.2);once('reveal',3);
-   const behind=add(add(end,out,78),up,6),valley=add(add(add(end,out,260),up,110),side,150);
+   const behind=add(add(end,out,78),up,6),valley=add(add(add(end,out,230),up,70),side,120);
    const k=f.reduced?1:ease((t-2.6)/4.4);
    cam=lerp3(behind,valley,k);
-   look=lerp3(end,add(add(end,out,320),up,-520),k*.9);
+   look=lerp3(end,add(add(end,out,900),up,-360),k);
   }else{
    const rise=f.reduced?1:ease(t/2.4),y=end[1]+(f.surfaceY-end[1]-1)*rise;
    marble=[end[0],y+(t>2.4?Math.sin(t*2.4)*.6:0),end[2]];
