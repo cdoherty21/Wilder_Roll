@@ -1,3 +1,4 @@
+import {bend,width} from './terrain.mjs';
 import {mix} from './trail.mjs';
 export const STEP=154, BASE=12;
 const nameData={
@@ -130,11 +131,17 @@ export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=
    exits.push(exit);prev=out;
   }
   paths.push(rail(prev,finish,4+(i%4)));
+  // Bend the paths before building arc lengths and transfer vectors.
+  for(const path of paths)for(let k=0;k<path.length;k++)path[k]=bend(key,path[k]);
+  gates.forEach((g,j)=>{
+   exits[j]=paths[j+1][0].slice();
+   g.delta=vector(paths[j].at(-1),exits[j]).map(v=>v*2);
+  });
   return {key,id:key+'-'+(i+1),index:i,name:title,intro,launch,arrival,
    low,high,start:paths[0][0],end:paths.at(-1).at(-1),paths,gates,exits,
    shutters:paths.map((_,j)=>i>=3&&j>=2&&j<gates.length&&(j-2)%(i>=7?2:3)===0),
    checkpoint:i>=4?'Halfway. Keep climbing.':null,
-   checkpointAt:i>=4?Math.floor(gates.length/2):0,speed:46,fallFloor:low-30,finish:'You reached '+arrival+'.'};
+   checkpointAt:i>=4?Math.floor(gates.length/2):0,speed:46*width(key,low),fallFloor:low-30,finish:'You reached '+arrival+'.'};
  });
  return [key,{key,name:meta[0],tag:meta[1],accent:meta[2],green:meta[3],stages}];
 }));

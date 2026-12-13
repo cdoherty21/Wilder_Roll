@@ -1,3 +1,4 @@
+import {spine,width,bearing} from './terrain.mjs';
 import {horizon} from './horizon.mjs';
 import * as T from './vendor/three.module.min.js';
 import {campaigns,STEP,BASE} from './campaign-data.mjs';
@@ -10,7 +11,7 @@ let renderer;
 try{renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});boot();}
 catch(e){console.error(e);$('glass').insertAdjacentHTML('beforeend','<p role="alert" style="padding:14px">3D didn’t start in this browser. Try another browser with WebGL enabled.</p>');}
 function boot(){
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,1,6500);
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,1,15000);
  renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMappingExposure=1.20;
  let dpr=Math.min(devicePixelRatio||1,1.4);renderer.setPixelRatio(dpr);
  const h=new T.HemisphereLight(0xffefd5,0x6a8ab2,2.0);scene.add(h);
@@ -36,13 +37,15 @@ function boot(){
   if(!campaigns[k])return;
   if(biome)scene.remove(biome.S);key=k;biome=cache[k]||=(buildBiome(k));scene.add(biome.S);
   document.body.dataset.biome=k;
+  scene.fog=new T.Fog(k==='tree'?0x65897b:k==='peak'?0x998fa9:0x236685,3000,6000);
   h.color.setHex(k==='peak'?0xe9f5ff:k==='reef'?0xc5fff3:0xffedd1);h.groundColor.setHex(k==='reef'?0x587caf:0x748a9e);
   sun.color.setHex(k==='peak'?0xe4f4ff:k==='reef'?0xc8fff4:0xffd8a0);rim.color.setHex(k==='reef'?0xa3bdff:k==='peak'?0xbbc5fd:0xa4f8ca);
   aura.material.color.setHex(campaigns[k].accent);
   if(render)map();
  }
  function choose(j,announce=false){
-  if(j<0||j>9)return;index=j;const d=getSelected(),cfg=campaigns[key];aura.position.y=(d.low+d.high)/2;
+  if(j<0||j>9)return;index=j;const d=getSelected(),cfg=campaigns[key];const y=(d.low+d.high)/2,[x,z]=spine(key,y);
+  aura.position.set(x,y,z);aura.scale.setScalar(width(key,y)*1.16);
   $('viewtitle').textContent=cfg.name+' · level '+(index+1)+' highlighted';
   $('previewnum').textContent='Level '+String(index+1).padStart(2,'0')+' of 10';
   $('previewtitle').textContent=d.name;
@@ -68,19 +71,19 @@ function boot(){
   canvas.setAttribute('aria-label','Biome map. Drag to orbit.');run=null;s=null;vis=biome.activate(null);aura.visible=true;ui='';keyboard=false;pointer=null;
   document.body.classList.remove('play');$('menu').hidden=false;hud.hidden=true;$('mapbtn').hidden=true;
   $('head').textContent='Small Wonders';$('mapmode').textContent='Whole biome';
-  pitchTo=.10;zoomTo=1;yawTo=near(yaw,.41);follow=false;fit();fillMenu();$('glass').dataset.state='map';
+  pitchTo=.18;zoomTo=1;yawTo=near(yaw,.41);follow=false;fit();fillMenu();$('glass').dataset.state='map';
  }
  function enter(j=index){
   drag=null;index=j;s=getSelected();run=new Run(s);vis=biome.activate(s);aura.visible=false;ui='';lastMode='';keyboard=false;pointer=null;
   document.body.classList.add('play');$('menu').hidden=true;hud.hidden=false;$('mapbtn').hidden=false;
   $('head').textContent=s.name;$('mapmode').textContent=campaigns[key].name+' · level '+String(index+1).padStart(2,'0')+' / 10';
   $('viewtitle').textContent=s.launch+' → '+s.arrival;
-  follow=true;pitchTo=.17;zoomTo=1;yawTo=near(yaw,Math.atan2(s.start[0],s.start[2])*.95);fit();drawUI();
+  follow=true;pitchTo=.17;zoomTo=1;yawTo=near(yaw,bearing(key,s.start));fit();drawUI();
   canvas.setAttribute('aria-label','Marble machine. Press Space or tap to play.');canvas.focus({preventScroll:true});
  }
  function fit(){
-  if(s){goal.set(0,s.low+STEP*.43,0);distTo=Math.max(273,191/camera.aspect);}
-  else{goal.set(0,BASE+STEP*4.97,0);distTo=Math.max(2520,375/camera.aspect);}
+  if(s){goal.set(0,s.low+STEP*.43,0);distTo=Math.max(338,216/camera.aspect);}
+  else{goal.set(0,BASE+STEP*4.72,0);distTo=Math.max(2670,1010/camera.aspect);}
  }
  function resize(){const {width,height}=canvas.getBoundingClientRect();if(width<2||height<2)return;renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix();fit();}
  new ResizeObserver(resize).observe(canvas);
@@ -129,12 +132,12 @@ function boot(){
   else if(e.key==='Escape'&&run){map();}
   else if(!run&&e.target===canvas&&e.key.startsWith('Arrow')){e.preventDefault();follow=false;
    if(e.key==='ArrowLeft')yawTo+=.13;if(e.key==='ArrowRight')yawTo-=.13;
-   if(e.key==='ArrowUp')pitchTo=clamp(pitchTo+.1,-.35,.72);if(e.key==='ArrowDown')pitchTo=clamp(pitchTo-.1,-.35,.72);
+   if(e.key==='ArrowUp')pitchTo=clamp(pitchTo+.1,.04,.58);if(e.key==='ArrowDown')pitchTo=clamp(pitchTo-.1,.04,.58);
   }
  });
  window.addEventListener('keyup',e=>{if(e.code==='Space'&&keyboard){e.preventDefault();keyboard=false;release();}});
  canvas.addEventListener('pointerdown',e=>{if(run||e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener('pointermove',e=>{if(run||drag?.id!==e.pointerId)return;follow=false;yawTo-=(e.clientX-drag.x)*.0106;pitchTo=clamp(pitchTo+(e.clientY-drag.y)*.009,-.35,.74);drag.x=e.clientX;drag.y=e.clientY;});
+ canvas.addEventListener('pointermove',e=>{if(run||drag?.id!==e.pointerId)return;follow=false;yawTo-=(e.clientX-drag.x)*.0106;pitchTo=clamp(pitchTo+(e.clientY-drag.y)*.009,.04,.58);drag.x=e.clientX;drag.y=e.clientY;});
  for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(drag?.id===e.pointerId)drag=null;});
  canvas.addEventListener('wheel',e=>{if(run)return;e.preventDefault();zoomTo=clamp(zoomTo*Math.exp(e.deltaY*.001),.72,1.55);},{passive:false});
  document.addEventListener('visibilitychange',()=>{prev=0;if(document.hidden){keyboard=false;pointer=null;release(true);}});
@@ -146,7 +149,9 @@ function boot(){
   if(!run&&!drag)yawTo+=dt*.075;
   if(run){
    const steps=Math.max(1,Math.ceil(dt/.03));for(let i=0;i<steps;i++)run.tick(dt/steps);
-   if(follow){const pos=run.mode==='ready'?s.start:run.pos;yawTo=near(yaw,Math.atan2(pos[0],pos[2])+.12);goal.y=s.low+STEP*.43+(pos[1]-s.low-STEP*.5)*.54;}
+   if(follow){const pos=run.mode==='ready'?s.start:run.pos;const [cx,cz]=spine(key,pos[1]);
+    yawTo=near(yaw,bearing(key,pos)+.08);
+    goal.set(cx+(pos[0]-cx)*.55,s.low+STEP*.43+(pos[1]-s.low-STEP*.5)*.74,cz+(pos[2]-cz)*.55);}
    if(lastMode!==run.mode){
     lastMode=run.mode;if(run.mode==='won'){
      const r=saved[s.id]||={};r.done=true;r.stars=Math.max(r.stars||0,run.stars);if(!run.usedCheckpoint&&(!r.best||run.elapsed<r.best))r.best=run.elapsed;
@@ -159,6 +164,7 @@ function boot(){
   const f=1-Math.exp(-Math.min(dt,.13)*5.4);look.lerp(goal,f);dist+=(distTo-dist)*f;
   yaw+=(yawTo-yaw)*f;pitch+=(pitchTo-pitch)*f;zoom+=(zoomTo-zoom)*f;
   let r=dist*zoom;camera.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*r,look.y+Math.sin(pitch)*r,look.z+Math.cos(yaw)*Math.cos(pitch)*r);
+  scene.fog.near=r+360;scene.fog.far=r+2350;
   camera.lookAt(look);biome.update(s,run,vis,t,camera);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10));renderer.render(scene,camera);
  }
  setBiome('tree');resize();dist=distTo;look.copy(goal);$('glass').dataset.renderer='webgl';requestAnimationFrame(frame);

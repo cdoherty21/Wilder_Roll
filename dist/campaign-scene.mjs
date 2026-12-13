@@ -1,3 +1,4 @@
+import {ground,shapeStage,spine,bearing,bend} from './terrain.mjs';
 import {jawGap,carrier,wheelFrame} from './drive.mjs';
 import * as T from './vendor/three.module.min.js';
 import {campaigns,polar,BASE,STEP} from './campaign-data.mjs';
@@ -39,10 +40,39 @@ export function buildBiome(key){
  const pick=a=>a[Math.floor(rng()*a.length)], colors=ks=>ks.map(c=>m(c));
  const B=colors(K.bark), F=colors(K.foliage), rocks=colors(K.stone), rail=m(K.rail,.34,.12), trims=m(K.trim), green=m(K.plant), soil=m(K.ground), deep=m(K.deep), gold=glow(K.gem), good=glow(0xaef4ce,1.0), pale=sheer(cfg.accent,.31), snow=sheer(0xdffbff,.55), win=glow(0xc1ffac,1.25);
  const turf=new T.Group();S.add(turf);
- sc('disc',[0,-5,0],[101,12,91],soil,turf);sc('disc',[0,-13,0],[96,9,86],deep,turf);
- for(let j=0;j<34;j++){
-  const a=j/34*360,p=polar(a,80+rng()*14,1.5+rng()*2);
-  rock(p,5+rng()*4,pick(rocks),turf,1.2);
+ S.add(ground(key));
+ // Interlocking buttresses penetrate the floor and continue into the first level.
+ const baseR=key==='peak'?114:key==='tree'?68:74;
+ rod([0,-16,0],[0,54,0],baseR*1.32,baseR*.76,B[1],turf,19);
+ for(let j=0;j<18;j++){
+  const a=j*20+rng()*8,reach=baseR+115+rng()*115;
+  const corridor=cfg.stages[0].paths[0].some(p=>Math.cos(a*Math.PI/180-bearing(key,p))>.78);
+  const foot=polar(a,corridor?baseR+26:reach,-7),elbow=polar(a+12,baseR+25,10+rng()*11);
+  if(key==='tree'){
+   const root=polar(a-8,35,64+rng()*48);
+   if(corridor)continue;
+   rod(root,elbow,22,14,pick(B),turf);
+   rod(elbow,foot,15,1,pick(B),turf);
+   tube([root,add(elbow,[0,11,0]),foot],3,soil,turf);
+  }else if(key==='peak'){
+   rod(polar(a,44,70+rng()*70),foot,38,28,pick(rocks),turf,5);
+   rock(elbow,24+rng()*19,pick(rocks),turf,.78);
+  }else{
+   rock(elbow,24+rng()*14,pick(rocks),turf,.6);
+   coral(polar(a,reach-29,0),turf,19,22+rng()*30,F[j%4],j);
+  }
+ }
+ for(let j=0;j<215;j++){
+  const a=j*137.51,r=205+rng()*670,p=polar(a,r,-5-Math.max(0,r-240)*.052);
+  const h=12+rng()*31;
+  if(r<600&&cfg.stages[0].paths.flat().some(q=>Math.cos(a*Math.PI/180-bearing(key,q))>.91))continue;
+  rock(p,h,pick(rocks),turf,.79);
+  if(j%3===0||r<330)continue;
+  if(key==='reef')coral(p,turf,19,h*1.65,pick(F),j);
+  else{
+   rod(p,add(p,[0,h*2.4,0]),4,2,B[0],turf);
+   for(let k=0;k<3;k++)sc('cone',add(p,[0,h*(1.1+k*.65),0]),[h*(.78-k*.15),h*1.6,h*(.78-k*.15)],F[k],turf);
+  }
  }
  batch(turf);
  function rock(p,r,mat,g,stretch=1){const n=sc('ico',p,[r,r*stretch,r*(.66+rng()*.34)],mat,g);n.rotation.set(rng()*.8,rng()*6.28,rng()*.6);return n;}
@@ -113,13 +143,55 @@ export function buildBiome(key){
    if(i<3){for(let j=0;j<11;j++)coral(polar(j*67+rng()*5,39+rng()*12,lo+4+rng()*88),env,7,11,pick(F),j);}
    if(i>6){
     for(let j=0;j<5;j++){const g=group([0,lo+12+j*9,0],env);sc('ball',[0,0,0],[4.1,1.65,1.25],F[(j+i)%4],g);sc('chip',[-3,0,0],[2.3,1.67,.6],pick(F),g);sc('ball',[2.5,.4,1],[.38,.38,.38],deep,g);
-     atmosphere.push({i,update(t){const a=t*.35+j*.4+i;g.position.set(Math.sin(a)*55,lo+11+j*18+Math.sin(t*2+j)*2.1,Math.cos(a)*45);g.rotation.y=-a;}});
+     atmosphere.push({i,update(t){const a=t*.35+j*.4+i;g.position.set(...bend(key,[Math.sin(a)*55,lo+11+j*18+Math.sin(t*2+j)*2.1,Math.cos(a)*45]));g.rotation.y=-a;}});
     }
    }
    if(i===9){const sheen=torus([0,hi-2,0],75,1.1,surf,env,true);sc('disc',[0,hi-2,0],[74,.35,74],surf,env);atmosphere.push({i,update(t){sheen.scale.setScalar(1+Math.sin(t*1.9)*.014);}});}
   }
-  batch(env);
+  if(key==='tree'){
+   // Paired boughs fan out between successive turns of the tracks.
+   for(let k=0;k<2;k++){
+    const reach=72+i*3;const rise=i===9?(k?78:58):k?0:-37;
+    // Aim the fork into a gap in the course, including the elevated sightline.
+    let a=0,best=-Infinity;
+    for(let n=0;n<36;n++){
+     const candidate=i*133+k*179+n*10;
+     const angle=(candidate+14)*Math.PI/180;
+     const clearance=Math.min(...s.paths.flat().map(p=>{
+      const delta=bearing(key,p)-angle;
+      return Math.hypot(125*Math.atan2(Math.sin(delta),Math.cos(delta)),1.7*(p[1]-lo-100-rise));
+     }));
+     const score=clearance-12*(1-Math.cos(n*Math.PI/18));
+     if(score>best){a=candidate;best=score;}
+    }
+    const fork=polar(a,43,lo+47+rise*.65),tip=polar(a+14,reach,lo+89+rise);
+    rod(polar(a,9,lo+16),fork,9,6,B[0],env);
+    rod(fork,tip,6,2,B[1],env);
+    for(const sign of [-1,1]){
+     const end=polar(a+14+sign*13,reach+11,lo+100+rise+rng()*14);
+     rod(tip,end,3.5,.7,B[2],env);
+     for(let k=0;k<6;k++)rock(add(end,[(rng()-.5)*23,rng()*14,(rng()-.5)*23]),9+rng()*10,pick(F),env,.48);
+    }
+   }
+  }else if(key==='peak'){
+   for(let j=0;j<5;j++){
+    const a=i*83+j*72,r=44-i*2.7;
+    const p=polar(a,r*.53,lo-13),q=polar(a+16,r,lo+100+rng()*57);
+    rod(p,q,r*.61,2,pick(rocks),env,5);
+    if(i>=3)rod(add(q,[0,-32,0]),add(q,[0,6,0]),r*.23,.35,F[3],env,5);
+   }
+  }else{
+   for(let k=0;k<2;k++){
+    const a=i*106+k*168;
+    const arch=[polar(a,9,lo+8),polar(a,49,lo+48),polar(a+18,57,lo+99),polar(a+28,10,hi-4)];
+    tube(arch,8,F[(i+k)%4],env,28);
+    coral(arch[2],env,20,37,F[(i+k+1)%4],i);
+   }
+  }
+  batch(env);shapeStage(env,key);
+
  }
+ for(const part of S.children)part.userData.terrain=true;
  const overview=new T.Group();S.add(overview);
  const mins=cfg.stages.map(s=>s.start);
  const outlines=cfg.stages.map(s=>{
@@ -146,13 +218,13 @@ export function buildBiome(key){
   for(const k of [-1,1])tube(pts.map(({A,d})=>add(add(A,d,k),[0,-1.54,0])),.58,rail,layer,count+12);
   tube(pts.map(({A})=>add(A,[0,-2.1,0])),.69,trims,layer,count+12);
   for(let j=4;j<pts.length-1;j+=8){const {A,d}=pts[j];rod(add(add(A,d,-1.35),[0,-2.15,0]),add(add(A,d,1.35),[0,-2.15,0]),.52,.52,trims,layer,6);
-   const inn=[A[0]*.77,A[1]-5,A[2]*.77];rod(add(A,[0,-2.1,0]),inn,.44,.72,trims,layer,7);
+   const [cx,cz]=spine(key,A[1]-8),inn=[mix(A[0],cx,.81),A[1]-8,mix(A[2],cz,.81)];rod(add(A,[0,-2.1,0]),inn,.44,.72,trims,layer,7);
   }
  }
  function makeGate(g,i,s,layer){
   const at=s.paths[i].at(-1),pivot=group(add(at,[0,-1.8,0]),layer),to=s.exits[i];
   const jaws=[];
-  const yaw=Math.atan2(at[0],at[2]);
+  const yaw=bearing(key,at);
   // Brass lips at the receiving end make alignment readable from the side.
   const dock=group(add(to,[0,-2,0]),layer);
   dock.rotation.y=yaw;
@@ -183,7 +255,7 @@ export function buildBiome(key){
   }
   const rotor=group(add(at,[0,-4,0]),layer);
   const axle=group([0,0,0],rotor);
-  rotor.rotation.y=Math.atan2(at[0],at[2]);
+  rotor.rotation.y=yaw;
   const wheel=g.drive==='wheel'?wheelFrame(g):null;
   if(wheel){
    rotor.position.copy(V(add(add(at,g.delta,.25),[0,-2,0])));
