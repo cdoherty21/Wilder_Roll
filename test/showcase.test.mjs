@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {campaigns} from '../dist/campaign-data.mjs';
 import {Machine} from '../dist/drive.mjs';
-import {createShowcase,showcaseType,windAt,loadCosmetics,saveCosmetics,awardCosmetic,COSMETICS,frameFor} from '../dist/showcase.mjs';
+import {createShowcase,showcaseType,windAt,loadCosmetics,saveCosmetics,awardCosmetic,COSMETICS,frameFor,fernShot} from '../dist/showcase.mjs';
 import {play} from './helpers/showbot.mjs';
 
 const dt=1/60;
@@ -146,4 +146,18 @@ test('cosmetic: awarded once, equipped, persisted locally and survives a reload'
  st.setItem('wilderroll-cosmetics-1','{"unlocked":["heartwood","fake"],"equipped":"fake"}');
  assert.deepEqual(loadCosmetics(st),{unlocked:['heartwood'],equipped:null,secretSeen:false});
  st.setItem('wilderroll-cosmetics-1','not json');assert.deepEqual(loadCosmetics(st).unlocked,[]);
+});
+
+test('fern aim guide matches actual catches and misses on both routes',()=>{
+ for(const route of ['main','hollow'])for(const hold of [.50,.78,.91,1,1.05,1.19,1.55]){
+  const c=createShowcase(stage('tree',2),{route});
+  c.press();for(let t=0;t<hold;t+=dt)c.tick(dt);
+  const aim=fernShot(c.geo,c.bend,route),target=route==='hollow'?c.geo.hollowIn:[...c.geo.basket,0];
+  const point=aim.at(aim.flight);
+  assert.ok(Math.abs(point[0]-target[0])<1e-8&&Math.abs(point[2]-target[2])<1e-8);
+  c.release();
+  for(let i=0;i<180&&c.state==='flight';i++)c.tick(dt);
+  assert.equal(['basket','hollow'].includes(c.state),aim.verdict==='in',route+' '+hold);
+  if(aim.verdict!=='in')assert.match(c.reason,aim.verdict==='short'?/Too soft/:/Too hard/);
+ }
 });

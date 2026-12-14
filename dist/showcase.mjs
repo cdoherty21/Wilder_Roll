@@ -68,12 +68,21 @@ export function chainGeometry(f){
  return {g,alpha,basket,rb,pivot,bridgeLen,chuteTime:.35,throwAngle:THROW.a,pulley,basketLow,vOf,hollowIn,hollow,rh:rb*.3,clue:at(hollowIn[0]+.06*D,hollowIn[1]+.05*D,hollowIn[2]-.02*D),
   clueNormal:norm([-f.w[0]*.75+f.u[0]*.66,0,-f.w[2]*.75+f.u[2]*.66])};
 }
+// The aim guide and the actual launch use the same velocity and gravity.
+export function fernShot(geo,bend,route='main'){
+ const hollow=route==='hollow';
+ const target=hollow?geo.hollowIn:[geo.basket[0],geo.basket[1],0];
+ const range=Math.hypot(target[0],target[2]),dir=norm([target[0],0,target[2]]);
+ const speed=geo.vOf(bend),h=speed*Math.cos(geo.alpha),vy=speed*Math.sin(geo.alpha),vx=h*dir[0],vz=h*dir[2];
+ const flight=range/h,at=t=>[vx*t,(vy-.5*geo.g*t)*t,vz*t],offset=at(flight)[1]-target[1];
+ const tolerance=hollow?geo.rh:geo.rb*.7;
+ return {vx,vy,vz,at,flight,offset,tolerance,verdict:Math.abs(offset)<=tolerance?'in':offset<0?'short':'over'};
+}
 function chainController(stage,opts){
  const f=frameFor(stage),geo=chainGeometry(f),{D,H,at}=f;
  const c={type:'chain',frame:f,geo,route:opts.route==='hollow'?'hollow':'main',pos:f.G.slice(),down:false,result:null,reason:'',
   retries:0,state:'aim',bend:0,flight:null,basketY:geo.basket[1],basketV:0,theta:-Math.PI/2,omega:0,s:0,v:0,timer:0,committed:false,
   routeTaken:null,tip:0,crossStartTheta:null};
- const aimDir=()=>c.route==='hollow'?norm([geo.hollowIn[0],0,geo.hollowIn[2]]):[1,0,0];
  c.reset=()=>{Object.assign(c,{state:'aim',bend:0,flight:null,basketY:geo.basket[1],basketV:0,theta:-Math.PI/2,omega:0,s:0,v:0,timer:0,committed:false,tip:0});c.pos=f.G.slice();};
  c.canChooseRoute=()=>c.state==='aim'&&!c.committed;
  c.setRoute=r=>{if(c.canChooseRoute())c.route=r==='hollow'?'hollow':'main';return c.route;};
@@ -85,8 +94,8 @@ function chainController(stage,opts){
  c.release=()=>{
   c.down=false;
   if(c.state==='aim'&&c.bend>.08){
-   const v=geo.vOf(c.bend),d=aimDir();
-   c.flight={x:0,y:0,z:0,vx:v*Math.cos(geo.alpha)*d[0],vz:v*Math.cos(geo.alpha)*d[2],vy:v*Math.sin(geo.alpha),t:0,bend:c.bend,target:c.route};
+   const {vx,vy,vz,verdict}=fernShot(geo,c.bend,c.route);
+   c.flight={x:0,y:0,z:0,vx,vz,vy,t:0,bend:c.bend,target:c.route,aimVerdict:verdict};
    c.committed=true;c.state='flight';
   }
  };
@@ -97,14 +106,13 @@ function chainController(stage,opts){
   // The fern bends with the shared input in every state (it is part of the machine).
   const goal=c.down?1:0;c.bend+=clamp(goal-c.bend,-dt*(c.state==='aim'?1:4),dt*.62);
   if(c.state==='flight'){
-   const F=c.flight,px=F.x,py=F.y;F.t+=dt;F.x+=F.vx*dt;F.z+=F.vz*dt;F.vy-=geo.g*dt;F.y+=F.vy*dt;
+   const F=c.flight,px=F.x;F.t+=dt;F.x+=F.vx*dt;F.z+=F.vz*dt;F.y+=(F.vy-.5*geo.g*dt)*dt;F.vy-=geo.g*dt;
    c.pos=at(F.x,F.y,F.z);
    if(F.target==='main'){
     // Swept test: where was the marble when it crossed the basket's centre line?
     const bx=geo.basket[0];
     if(px<bx&&F.x>=bx&&F.verdict==null){
-     const y=py+(F.y-py)*(bx-px)/(F.x-px),dy=y-geo.basket[1];
-     F.verdict=Math.abs(dy)<=geo.rb*.7?'in':dy<0?'short':'over';
+     F.verdict=F.aimVerdict;
      if(F.verdict==='in'){c.state='basket';c.timer=0;c.routeTaken='main';c.pos=at(bx,geo.basket[1],0);return;}
      if(F.verdict==='short'){F.vx*=-.25;F.vy=Math.min(F.vy,0);}   // clips the rim and drops
     }
@@ -113,8 +121,7 @@ function chainController(stage,opts){
     // Same swept test against the split in the bark, by distance travelled out from the fern.
     const h=geo.hollowIn,dh=Math.hypot(h[0],h[2]),r0=Math.hypot(px,F.z-F.vz*dt),r1=Math.hypot(F.x,F.z);
     if(r0<dh&&r1>=dh&&F.verdict==null){
-     const y=py+(F.y-py)*(dh-r0)/(r1-r0),dy=y-h[1];
-     F.verdict=Math.abs(dy)<=geo.rh?'in':dy<0?'short':'over';
+     F.verdict=F.aimVerdict;
      if(F.verdict==='in'){c.state='hollow';c.timer=0;c.routeTaken='hollow';return;}
      if(F.verdict==='short'){F.vx*=-.25;F.vz*=-.25;F.vy=Math.min(F.vy,0);}
     }

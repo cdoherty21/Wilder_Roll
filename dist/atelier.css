@@ -44,7 +44,9 @@ body.play .app,body.play #layout,body.play #viewbox,body.play #glass,body.play #
 body.play header{padding:calc(14px + env(safe-area-inset-top)) 4vw 0;align-items:start}
 body.play header h1{font-size:clamp(23px,4vw,38px);max-width:55vw;line-height:1.12}
 body.play header .kicker{font:700 10px system-ui;letter-spacing:.18em;margin-bottom:5px}
-body.play #setbtn,body.play .boardtag,#showhint{display:none}
+body.play #setbtn,body.play .boardtag,#showhint:empty{display:none}
+body.play #showhint{display:block;width:max-content;max-width:min(100%,36rem);min-height:0;margin:8px auto 0;padding:5px 11px;border-radius:9px;background:#06191ed9;text-shadow:0 1px 2px #000;}
+body.play #showhint:empty{display:none}
 body.play #glass:after{background:linear-gradient(180deg,#02121be3,#02121b00 22%,transparent 78%,#03141bed),radial-gradient(ellipse at center,transparent 51%,#05151f33)}
 body.play #mapbtn{position:absolute;left:4vw;bottom:calc(-100dvh + 82px + env(safe-area-inset-bottom));background:#071520aa}
 body.play .playbtns{right:4vw;top:calc(14px + env(safe-area-inset-top));z-index:7}

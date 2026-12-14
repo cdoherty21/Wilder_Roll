@@ -4,7 +4,7 @@ import {sculpture} from './sculptures.mjs';
 // root bridge; the hollow bough and its clue; the reef bubble, shelves and
 // urchin spines; the ice bridge, its braces, strain gauge, wind flags and snow.
 import * as T from './vendor/three.module.min.js';
-import {frameFor,chainGeometry,bubbleGeometry,braceGeometry,createShowcase,showcaseType} from './showcase.mjs';
+import {frameFor,chainGeometry,fernShot,bubbleGeometry,braceGeometry,createShowcase,showcaseType} from './showcase.mjs';
 
 const V=p=>new T.Vector3(...p);
 const mat=(c,r=.7,o={})=>new T.MeshStandardMaterial({color:c,roughness:r,flatShading:r>.53,...o});
@@ -70,6 +70,9 @@ function chainScene(s,kit){
  // Rope railings on posts, like a little rope bridge.
  for(const z of [-3,3]){for(let j=0;j<=4;j++)mesh(G.rod,dark,[geo.bridgeLen*j/4,2.6,z],[.35,4.4,.35],hinge);
   mesh(G.rod,rope,[geo.bridgeLen/2,4.6,z],[.22,geo.bridgeLen,.22],hinge).rotation.z=Math.PI/2;}
+ // Dotted aim guide while pressing. It is reused, not rebuilt per frame.
+ s.aimMaterial=new T.MeshBasicMaterial({color:0xffd794,transparent:true,opacity:.74,depthWrite:false});
+ s.aimDots=Array.from({length:16},()=>{const n=mesh(G.ball,s.aimMaterial,[0,0,0],[.48,.48,.48],L);n.visible=false;return n;});
  // Last flight, drawn as dots so a miss shows where the marble went.
  s.trail=[];const dot=new T.MeshBasicMaterial({color:0xfff1c4,transparent:true,opacity:.8,depthWrite:false});
  for(let j=0;j<28;j++){const n=mesh(G.ball,dot.clone(),[0,0,0],[.55,.55,.55],W);n.visible=false;s.trail.push(n);}
@@ -91,6 +94,11 @@ function chainUpdate(s,c,t){
  const geo=s.geo,{D}=s.frame;
  const st=c?.state||'aim',bend=c?.bend||0;
  s.fernArm.rotation.z=bend*.75;
+ const guide=st==='aim'&&c?.down&&bend>.08?fernShot(geo,bend,c.route):null;
+ s.aimDots.forEach((dot,i)=>{
+  const p=guide?.at(guide.flight*(.15+.85*(i+1)/s.aimDots.length));
+  dot.visible=!!p&&p[1]>-1.8;if(dot.visible)dot.position.set(...p);
+ });
  const hollow=c?.route==='hollow';
  const yaw=hollow?Math.atan2(-geo.hollowIn[2],geo.hollowIn[0]):0;
  s.fern.rotation.y+=(yaw-s.fern.rotation.y)*.15;
