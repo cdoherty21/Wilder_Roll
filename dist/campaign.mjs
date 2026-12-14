@@ -1,3 +1,4 @@
+import {passageCamera} from './passage.mjs';
 import {lightScore} from './light.mjs';
 import {frameDistance} from './framing.mjs';
 import {inventions} from './inventions.mjs';
@@ -31,6 +32,7 @@ function boot(){
  const h=new T.HemisphereLight(0xffefd5,0x6a8ab2,2.0);scene.add(h);
  const sun=new T.DirectionalLight(0xffddaf,2.25);sun.position.set(-300,470,400);scene.add(sun);
  const rim=new T.DirectionalLight(0xb3f4fd,1.75);rim.position.set(360,460,-260);scene.add(rim);
+ for(const light of [h,sun,rim])light.layers.enable(2);
  const aura=new T.Mesh(new T.TorusGeometry(84,.9,6,52),new T.MeshBasicMaterial({color:0xffdba0,transparent:true,opacity:.77,depthWrite:false}));aura.rotation.x=Math.PI/2;scene.add(aura);
  renderer.autoClear=false;const skies={},cache={},saved={},previous={};
  try{
@@ -284,7 +286,7 @@ function boot(){
   const next=index<9&&!locked(index+1)?'Next level':index===9?'Map':'Map';
   const summary={
    ready:keycap,
-   travel:'',gate:run.showActive?$('previewends').textContent:'',fall:'',
+   travel:'',gate:run.inside?.name||(run.showActive?$('previewends').textContent:''),fall:'',
    lost:'Retry checkpoint · '+keycap,
    won:'★'.repeat(run.stars)+'☆'.repeat(3-run.stars)+' · '+next+' · '+keycap
   };
@@ -475,7 +477,8 @@ function boot(){
    zoomTo=1;distTo=active?size:nearby?Math.max(190,size):Math.max(218,130/camera.aspect);
    if(follow){
     let pos=run.pos;
-    if(sc)pos=sc.at(sc.D*.5,sc.H*.5+.09*sc.D,.09*sc.D);
+    if(run.inside)pos=s.exits[run.segment];
+    else if(sc)pos=sc.at(sc.D*.5,sc.H*.5+.09*sc.D,.09*sc.D);
     else if(active&&gate){
      const p=s.paths[run.segment].at(-1),q=s.exits[run.segment];
      pos=p.map((v,i)=>v*.32+q[i]*.32+run.pos[i]*.36);
@@ -526,6 +529,7 @@ function boot(){
     cosmetics.secretSeen=true;saveCosmetics(cosmetics);drawRoute();
    }
   }
+  camera.layers.set(0);
   if(shot){
    const fr=shot.tick(dt);shot.last=fr;
    if(!shot.cam){shot.cam=shot.kind==='intro'?new T.Vector3(...fr.cam):camera.position.clone();shot.look=shot.kind==='intro'?new T.Vector3(...fr.look):look.clone();}
@@ -544,7 +548,12 @@ function boot(){
   yaw+=(yawTo-yaw)*f;pitch+=(pitchTo-pitch)*f;zoom+=(zoomTo-zoom)*f;
   let r=dist*zoom;camera.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*r,look.y+Math.sin(pitch)*r,look.z+Math.cos(yaw)*Math.cos(pitch)*r);
   scene.fog.near=r+360;scene.fog.far=r+2350;
-  camera.lookAt(look);biome.update(s,run,vis,t,camera,settings.reducedMotion);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10),!s,score);renderer.render(scene,camera);
+  camera.lookAt(look);
+  if(run?.inside){
+   camera.layers.set(2);passageCamera(camera,run.inside,run.axis.x);
+   scene.fog.near=28;scene.fog.far=152;
+  }
+  biome.update(s,run,vis,t,camera,settings.reducedMotion);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10),!s,score);renderer.render(scene,camera);
  }
  setBiome('tree');resize();dist=distTo;look.copy(goal);$('glass').dataset.renderer='webgl';requestAnimationFrame(frame);
 }

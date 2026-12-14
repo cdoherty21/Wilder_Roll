@@ -1,3 +1,4 @@
+import {gallery} from './passage.mjs';
 import {bend,width,radius} from './terrain.mjs';
 import {mix} from './trail.mjs';
 export const STEP=154, BASE=12;
@@ -139,6 +140,7 @@ export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=
   gates.forEach((g,j)=>{
    exits[j]=paths[j+1][0].slice();
    g.delta=vector(paths[j].at(-1),exits[j]).map(v=>v*2);
+   if(i===3&&j===3)g.bore=gallery(key,paths[j].at(-1),exits[j]);
   });
   return {key,id:key+'-'+(i+1),index:i,name:title,intro,launch,arrival,
    low,high,start:paths[0][0],end:paths.at(-1).at(-1),paths,gates,exits,

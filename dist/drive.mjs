@@ -1,3 +1,4 @@
+import {advance} from './passage.mjs';
 import {dropFrom} from './drop.mjs';
 import {Run,clamp,add,move} from './trail.mjs';
 import {createShowcase,showcaseType,SHOWCASE_BUDGET} from './showcase.mjs';
@@ -38,7 +39,7 @@ export class Machine extends Run{
   const roll=this.arcs.reduce((t,a)=>t+clamp(a.length/cfg.speed,1.22,3.75),0);
   const budget={wheel:3.7,lift:1.6,pump:1.35,balance:2.1,tap:2.3,catch:2.55};
   this.showType=showcaseType(cfg);
-  this.target=Math.ceil(roll+cfg.gates.reduce((t,g)=>t+budget[g.drive],0)+(this.showType?SHOWCASE_BUDGET[this.showType]:0));
+  this.target=Math.ceil(roll+cfg.gates.reduce((t,g)=>t+(g.bore?10:budget[g.drive]),0)+(this.showType?SHOWCASE_BUDGET[this.showType]:0));
  }
  get stars(){return this.mode!=='won'?0:this.usedCheckpoint?1:this.elapsed<=this.target?3:2;}
  reset(){
@@ -56,6 +57,7 @@ export class Machine extends Run{
   return true;
  }
  setRoute(r){this.route=r==='hollow'?'hollow':'main';if(this.show)this.route=this.show.setRoute(this.route);return this.route;}
+ get inside(){return this.mode==='gate'&&this.gate?.bore;}
  get rollingGate(){return this.mode==='travel'&&this.cfg.shutters[this.segment];}
  get progress(){return this.age/clamp(this.arcs[this.segment].length/this.cfg.speed,1.22,3.75);}
  get approaching(){return this.rollingGate&&this.progress<.55;}
@@ -76,6 +78,10 @@ export class Machine extends Run{
   this.down=this.held=true;
   for(const a of this.axes)a.pulse=1;
   if(this.mode!=='gate')return;
+  if(this.inside){
+   if(this.cfg.key==='reef'&&this.axis.v<.14)this.axis.v+=.215;
+   return;
+  }
   if(this.showActive){this.show.press();return;}
   if(this.gate.drive==='wheel'){
    if(this.window)this.pass();
@@ -88,13 +94,14 @@ export class Machine extends Run{
    this.flight.caught=true;
   }else if(['tap','catch'].includes(this.gate.drive)){
    if(!this.window){this.pos=add(this.pos,[0,3,0]);this.fail('Blocked launcher');}
-   else this.flight={age:0,caught:this.gate.drive==='tap'};
+   else this.flight={age:0,caught:this.gate.drive==='tap',extension:0};
   }
  }
  release(cancel=false){
   if(!this.down)return;
   this.down=this.held=false;
   if(this.mode!=='gate')return;
+  if(this.inside)return;
   if(this.showActive){if(cancel)this.show.down=false;else this.show.release();return;}
   if(cancel||this.waiting)return;
   if(['lift','pump','balance'].includes(this.gate.drive)){
@@ -119,6 +126,7 @@ export class Machine extends Run{
   this.shutter=clamp(this.shutter+dt*(this.down?4:-5));
   this.axes.forEach((a,i)=>{
    const g=this.cfg.gates[i];
+   if(g.bore)return;
    const dock=this.mode==='gate'&&this.segment===i&&this.boarded&&a.x>=.41&&a.x<=.64;
    a.pulse=Math.max(0,a.pulse-dt*3);
    if(['tap','catch','wheel'].includes(g.drive)){
@@ -145,10 +153,12 @@ export class Machine extends Run{
    if(this.mode==='gate'){
     this.boarded=this.axis.x<.018;
     this.pickup=0;
+    if(this.inside){this.axis.x=0;this.axis.v=0;this.boarded=true;}
    }
    return;
   }
   this.elapsed+=dt;this.age+=dt;
+  if(this.inside){advance(this,dt);return;}
   if(this.showActive){
    const previous=this.pos;
    this.show.tick(dt);this.pos=this.show.pos.slice();
@@ -176,6 +186,11 @@ export class Machine extends Run{
   if(this.flight){
    this.flight.age+=dt;
    const f=clamp(this.phase);
+   if(!this.flight.caught){
+    const latch=this.flight;
+    latch.extension=clamp(latch.extension+dt*(this.down?2.25:-3.2));
+    if(latch.extension>=1)latch.caught=true;
+   }
    this.pos=launchPath(p,this.cfg.exits[this.segment],f,g);
    if(f===1)this.flight.caught?this.pass():this.fail('Missed catch');
   }else if(g.drive==='wheel'){

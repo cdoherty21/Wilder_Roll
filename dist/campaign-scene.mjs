@@ -1,3 +1,4 @@
+import {chamber} from './gallery-scene.mjs';
 import {dropScene} from './drop-scene.mjs';
 import {massif,surface,radius,ground,shapeStage,spine,bearing,bend} from './terrain.mjs';
 import {jawGap,carrier,wheelFrame} from './drive.mjs';
@@ -285,6 +286,17 @@ export function buildBiome(key){
  }
  function makeGate(g,i,s,layer){
   const at=s.paths[i].at(-1),pivot=group(add(at,[0,-1.8,0]),layer),to=s.exits[i];
+  if(g.bore){
+   for(const end of [at,to]){
+    const port=group(end,layer);port.rotation.y=bearing(key,end);
+    for(let n=0;n<3;n++)torus([0,0,-n*2],8+n,.54,n===1?gold:rail,port);
+    for(let n=0;n<12;n++){
+     const a=n*Math.PI/6;
+     sc(key==='peak'?'cone':key==='reef'?'ball':'chip',[10*Math.cos(a),10*Math.sin(a),-3],[1.2,2.4,1.4],n%2?trims:rail,port).rotation.z=a-1.57;
+    }
+   }
+   return {gallery:chamber(g.bore,layer)};
+  }
   const jaws=[];
   const yaw=bearing(key,at);
   // Brass lips at the receiving end make alignment readable from the side.
@@ -352,11 +364,39 @@ export function buildBiome(key){
   sc('ball',[0,0,-3],[1.4,1.4,1.4],gold,axle);
   const catcher=group(add(to,[0,-2,0]),layer);
   catcher.rotation.y=yaw;
+  const cords=[];
   if(g.drive==='catch'){
    for(const k of [-1,1]){
     const leaf=group([k*3,0,0],catcher);
-    sc('box',[-k*1.55,0,0],[1.6,.55,2.8],rail,leaf);
-    sc('box',[-k*2.8,.45,0],[.28,.3,2.8],trims,leaf);
+    const along=new T.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+    const normal=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+    const start=V(at).addScaledVector(along,k*5.3).addScaledVector(normal,-3);
+    start.y-=4;
+    const line=rod([0,0,0],[0,1,0],.14,.14,rail,layer);
+    const runner=sc('disc',start.toArray(),[.46,1.5,.46],gold,layer);
+    const up=new T.Vector3(0,1,0),dir=new T.Vector3();
+    cords.push(open=>{
+     dir.set(k*(3+2.3*Math.cos(leaf.rotation.z)),k*2.3*Math.sin(leaf.rotation.z),-3)
+       .applyQuaternion(catcher.quaternion).add(catcher.position).sub(start);
+     line.position.copy(start).addScaledVector(dir,.5);
+     runner.position.copy(start).addScaledVector(dir,.12+.76*open);
+     line.scale.y=dir.length();
+     line.quaternion.setFromUnitVectors(up,dir.normalize());
+     runner.quaternion.copy(line.quaternion);
+    });
+    // A linked pair of scoops. The knuckles, ribs and counterweights move
+    // with the same hinge as the surface supporting the ball.
+    rod([0,0,-4],[0,0,4],.65,.65,trims,leaf);
+    torus([0,0,4],1.32,.26,gold,leaf);
+    sc('ball',[k*2.3,0,0],[1.1,1.1,1.2],gold,leaf);
+    rod([0,0,0],[k*2.3,0,0],.44,.44,trims,leaf);
+    for(let n=-2;n<=2;n++){
+     const z=n*1.25;
+     const slat=sc(key==='tree'?'chip':key==='peak'?'box':'ball',[-k*1.55,.09*n*n,z],
+       [1.67,.43,key==='peak'?.59:.87],n%2?rail:cream,leaf);
+     slat.rotation.x=.13*n;
+    }
+    rod([-k*2.9,0,-3],[-k*2.9,0,3],.32,.32,gold,leaf);
    }
   }
   if(['tap','catch'].includes(g.drive)){
@@ -373,7 +413,7 @@ export function buildBiome(key){
    for(const sign of [-1,1])tube(points.map(v=>add(v,[sign*2,-2,0])),.37,trims,layer,24);
    if(g.drive==='pump')points.forEach((v,j)=>{if(j%3===0)rod(add(v,[-2,-2,0]),add(v,[2,-2,0]),.45,.45,rail,layer);});
   }
-  return {at,to,pivot,jaws,axle,catcher,wheel,buckets};
+  return {at,to,pivot,jaws,axle,catcher,wheel,buckets,cords};
  }
  function routeFor(s){
   if(stageRoutes.has(s.id))return stageRoutes.get(s.id);
@@ -383,6 +423,7 @@ export function buildBiome(key){
   // A glowing golden marble that lights the channel around it.
   marble.add(halo(0xffc35a,7.5,.8));const shine=new T.PointLight(0xffb84d,2.2,46,1.6);marble.add(shine);
   torus([0,0,0],.92,.055,m(0xffe8c1),marble).rotation.y=.64;
+  marble.traverse(o=>o.layers.enable(2));
   // A showcase level replaces its last gate with a bespoke machine; the old gate is built but hidden.
   const showcase=showcaseType(s);let hidden=null;
   if(showcase){hidden=new T.Group();hidden.visible=false;route.add(hidden);}
@@ -442,7 +483,8 @@ export function buildBiome(key){
   if(r.show)updateShowcase(r.show,run,t,camera);
   r.marble.position.copy(V(run.pos));r.marble.rotation.set(t*2.8,t*1.57,run.pos[0]*.35);
 
-  r.gates.forEach(({at,pivot,jaws,axle,catcher,wheel,buckets},i)=>{
+  r.gates.forEach(({at,pivot,jaws,axle,catcher,wheel,buckets,cords,gallery},i)=>{
+   if(gallery){if(run.inside&&run.segment===i)gallery(run);return;}
    const active=run.mode==='gate'&&run.segment===i,g=s.gates[i],axis=run.axes[i];
    axle.rotation.z=wheel?wheel.angle+axis.x*Math.PI*2:axis.x*6.28+axis.pulse*.42;
    buckets.forEach((tray,k)=>{
@@ -459,12 +501,16 @@ export function buildBiome(key){
     if(wheel)pivot.rotation.z+=axis.pulse*.56;
    }
    jaws.forEach((jaw,k)=>jaw.position.x=(k?1:-1)*jawGap(g,axis.x));
-   const folded=active&&run.flight? !run.flight.caught : !run.down;
+   const flight=active&&run.flight;
+   const demo=active&&!flight?Math.pow(Math.max(0,Math.cos((axis.x-.5)*Math.PI*2)),4):0;
+   const open=flight?(flight.caught?1:flight.extension):run.down?1:demo;
+   const folded=1-open;
    if(g.drive==='catch'&&s.index>=5){
-    const raised=active&&run.flight?Math.min(1,run.phase/.36):0;
+    const raised=flight?Math.min(1,run.phase/.36):open;
     catcher.position.y=s.exits[i][1]-2-9*(1-raised);
    }
-   catcher.children.forEach((leaf,k)=>leaf.rotation.z=(k?1:-1)*(folded?1.43:0));
+   catcher.children.forEach((leaf,k)=>leaf.rotation.z=(k?1:-1)*(folded*1.43));
+   for(const wind of cords)wind(open);
    if(pivot.userData.clam)pivot.userData.clam.rotation.x=run.down?1.3:.18;
   });
  }
