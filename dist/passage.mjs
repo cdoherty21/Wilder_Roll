@@ -49,10 +49,10 @@ export function advance(r,dt){
  r.pos=b.curve.getPointAt(a.x).toArray();
  if(a.x>=1)r.pass();
 }
-export function passageCamera(camera,b,x){
- const p=b.curve.getPointAt(x),dir=b.curve.getTangentAt(x);
- camera.position.copy(p).addScaledVector(dir,-17);
- camera.position.y+=5;
- p.addScaledVector(dir,6);p.y+=1;
- camera.lookAt(p);
+// Keep the regular orbit and cut only the foreground, like a moving
+// section through a sculpture. Ease the cut in and out at the two mouths.
+export function sectionDepth(b,x,distance){
+ if(!b)return 1;
+ const t=Math.min(1,Math.min(x,1-x)*b.length/6);
+ return 1+(distance-2.91)*t*t*(3-2*t);
 }

@@ -4,9 +4,9 @@ import * as T from '../dist/vendor/three.module.min.js';
 import {campaigns} from '../dist/campaign-data.mjs';
 import {autoPlay} from '../dist/autoplay.mjs';
 import {Machine} from '../dist/drive.mjs';
-import {passageCamera} from '../dist/passage.mjs';
+import {sectionDepth} from '../dist/passage.mjs';
 import {chamber} from '../dist/gallery-scene.mjs';
-import {spine} from '../dist/terrain.mjs';
+import {spine,bearing} from '../dist/terrain.mjs';
 
 for(const c of Object.values(campaigns)){
  test(c.key+' interior is traversable and keeps the marble in frame',()=>{
@@ -15,20 +15,23 @@ for(const c of Object.values(campaigns)){
   const b=m.inside;
   assert.ok(b);
   const group=new T.Group(),draw=chamber(b,group);
-  const ray=new T.Raycaster();ray.layers.set(2);
+  const ray=new T.Raycaster();
   let closest=Infinity,blocked=0;
   for(let f=0;f<2000&&m.inside;f++){
-   passageCamera(cam,b,m.axis.x);cam.updateMatrixWorld();
+   const sweep=Math.sin(Math.PI*m.axis.x),yaw=bearing(c.key,s.paths[3].at(-1))+.1+.66*sweep,pitch=.21+.34*sweep;
+   const target=new T.Vector3(...m.pos);
+   const dist=70/cam.aspect+46*sweep;
+   cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist).add(target);
+   cam.near=sectionDepth(b,m.axis.x,dist);cam.updateProjectionMatrix();
+   cam.lookAt(target);cam.updateMatrixWorld();
    const dest=new T.Vector3(...m.pos),screen=dest.clone().project(cam);
    assert.ok(Math.abs(screen.x)<.85&&Math.abs(screen.y)<.85);
    const [x,z]=spine(c.key,dest.y);
    closest=Math.min(closest,Math.hypot(dest.x-x,dest.z-z));
-   if(f%6===0){
-    draw(m);group.updateMatrixWorld();
-    ray.far=cam.position.distanceTo(dest)-1.9;
-    ray.set(cam.position,dest.sub(cam.position).normalize());
-    if(ray.intersectObject(group,true).some(h=>!h.object.material.transparent))blocked++;
-   }
+   draw(m);group.updateMatrixWorld();
+   ray.near=cam.near+1e-6;ray.far=cam.position.distanceTo(dest)-1.9;
+   ray.set(cam.position,dest.sub(cam.position).normalize());
+   if(ray.intersectObject(group,true).some(h=>!h.object.material.transparent))blocked++;
    autoPlay(m);m.tick(1/60);
   }
   assert.equal(m.segment,4);
@@ -53,3 +56,22 @@ for(const c of Object.values(campaigns)){
   assert.ok(count>0);
  });
 }
+
+import {currents} from '../dist/currents.mjs';
+test('ambient flocks move, respond to the clutch and settle under reduced motion',()=>{
+ for(const c of Object.values(campaigns)){
+  const root=new T.Group(),draw=currents(root,c.key);
+  const frame=(t,down,reduced=false)=>{
+   draw(t,null,{down},reduced);
+   return root.children[0].instanceMatrix.array.slice();
+  };
+  const first=frame(1,false),next=frame(2,false);
+  assert.notDeepEqual(first,next);
+  const still=frame(3,true,true);
+  assert.deepEqual(still,frame(4,false,true));
+  const response=frame(5,true);
+  assert.ok(response.every(Number.isFinite));
+  const baseline=new T.Group();currents(baseline,c.key)(5,null,{down:false},false);
+  assert.notDeepEqual(response,baseline.children[0].instanceMatrix.array);
+ }
+});

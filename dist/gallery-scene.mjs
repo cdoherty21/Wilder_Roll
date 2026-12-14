@@ -8,7 +8,7 @@ const forward=new T.Vector3(0,0,1);
 export function chamber(b,parent){
  const {curve,key,length}=b,wood=key==='tree',ice=key==='peak';
  const [shadow,lit,edge,accent]=wood?[0x301524,0xa44323,0xffae43,0xffda86]:ice?[0x0a173c,0x3167a9,0x74cbff,0xbeffff]:[0x1b0a43,0x235187,0xec638f,0x5bffdc];
- const root=new T.Group();parent.add(root);
+ const root=new T.Group();root.name=b.name;parent.add(root);
  const metal=enamel(edge,.48),light=glow(accent),porcelain=enamel(0xffecd2);
  function mesh(geo,mat,group=root){
   const m=new T.Mesh(geo,mat);group.add(m);return m;
@@ -31,7 +31,16 @@ export function chamber(b,parent){
   colors.push(...low.clone().lerp(high,.46+.38*v).toArray());
  }
  shell.setAttribute('color',new T.Float32BufferAttribute(colors,3));
- mesh(shell,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,flatShading:ice,roughness:.68}));
+ // Leave the outer wall open. A painted lining and two strands trace the bore.
+ mesh(shell,new T.MeshStandardMaterial({vertexColors:true,side:T.BackSide,flatShading:ice,roughness:.68}));
+ for(const sign of [-1,1]){
+  const braid=[];
+  for(let j=0;j<=n;j++){
+   const {p,q}=anchor(j/n),a=j*.14;
+   braid.push(new T.Vector3(11*sign*Math.cos(a),11*sign*Math.sin(a),0).applyQuaternion(q).add(p));
+  }
+  mesh(new T.TubeGeometry(new T.CatmullRomCurve3(braid),n,.48,6),light);
+ }
  const ribs=[],buds=[],stars=[];
  for(let j=0;j<=n;j+=4){
   const {p,q}=anchor(j/n);
@@ -91,8 +100,10 @@ export function chamber(b,parent){
  const bowl=mesh(new T.SphereGeometry(1,22,10),metal,sled);bowl.scale.set(3.25,.72,3.25);bowl.position.y=-.55;
  const aura=halo(accent,11,.52);sled.add(aura);
  const lamp=new T.PointLight(accent,180,54,1.45);lamp.position.set(0,5,6);sled.add(lamp);
- root.traverse(o=>o.layers.set(2));
+
  return r=>{
+  root.visible=!!r;
+  if(!r)return;
   const {p,q}=anchor(r.axis.x);sled.position.copy(p);sled.position.y-=2;sled.quaternion.copy(q);
   if(!wood&&!ice)bowl.scale.x=bowl.scale.z=4.5-6*r.axis.v;
   if(ice){bowl.scale.y=r.down?.34:.72;lamp.intensity=r.axis.wound?260:140;}

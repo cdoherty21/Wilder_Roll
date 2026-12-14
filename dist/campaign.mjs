@@ -1,4 +1,4 @@
-import {passageCamera} from './passage.mjs';
+import {sectionDepth} from './passage.mjs';
 import {lightScore} from './light.mjs';
 import {frameDistance} from './framing.mjs';
 import {inventions} from './inventions.mjs';
@@ -32,7 +32,7 @@ function boot(){
  const h=new T.HemisphereLight(0xffefd5,0x6a8ab2,2.0);scene.add(h);
  const sun=new T.DirectionalLight(0xffddaf,2.25);sun.position.set(-300,470,400);scene.add(sun);
  const rim=new T.DirectionalLight(0xb3f4fd,1.75);rim.position.set(360,460,-260);scene.add(rim);
- for(const light of [h,sun,rim])light.layers.enable(2);
+
  const aura=new T.Mesh(new T.TorusGeometry(84,.9,6,52),new T.MeshBasicMaterial({color:0xffdba0,transparent:true,opacity:.77,depthWrite:false}));aura.rotation.x=Math.PI/2;scene.add(aura);
  renderer.autoClear=false;const skies={},cache={},saved={},previous={};
  try{
@@ -484,15 +484,21 @@ function boot(){
    zoomTo=1;distTo=active?size:nearby?Math.max(190,size):Math.max(218,130/camera.aspect);
    if(follow){
     let pos=run.pos;
-    if(run.inside)pos=s.exits[run.segment];
-    else if(sc)pos=sc.at(sc.D*.5,sc.H*.5+.09*sc.D,.09*sc.D);
-    else if(active&&gate){
+    if(sc)pos=sc.at(sc.D*.5,sc.H*.5+.09*sc.D,.09*sc.D);
+    else if(active&&gate&&!run.inside){
      const p=s.paths[run.segment].at(-1),q=s.exits[run.segment];
      pos=p.map((v,i)=>v*.32+q[i]*.32+run.pos[i]*.36);
     }
-    const heading=bearing(key,pos);
+    // Anchor the orbit to the entry side. The radial bearing flips at the core.
+    const heading=bearing(key,run.inside?s.paths[run.segment].at(-1):pos);
     yawTo=near(yaw,heading+.1+userYaw);pitchTo=(sc?.24:.21)+userPitch;
-    goal.set(pos[0],pos[1]+(active?1:6),pos[2]);
+    goal.set(pos[0],pos[1]+(run.inside?0:active?1:6),pos[2]);
+    if(run.inside){
+     const sweep=settings.reducedMotion?0:Math.sin(Math.PI*run.axis.x);
+     distTo=Math.max(122,70/camera.aspect)+sweep*46;
+     pitchTo=.21+.34*sweep+userPitch;
+     yawTo=near(yaw,heading+.1+userYaw+.66*sweep);
+    }
    }
    if(run.drop){
     const d=run.drop,elapsed=run.mode==='lost'?d.duration+d.bounce:run.age;
@@ -536,7 +542,7 @@ function boot(){
     cosmetics.secretSeen=true;saveCosmetics(cosmetics);drawRoute();
    }
   }
-  camera.layers.set(0);
+  if(shot&&camera.near!==1){camera.near=1;camera.updateProjectionMatrix();}
   if(shot){
    const fr=shot.tick(dt);shot.last=fr;
    if(!shot.cam){shot.cam=shot.kind==='intro'?new T.Vector3(...fr.cam):camera.position.clone();shot.look=shot.kind==='intro'?new T.Vector3(...fr.look):look.clone();}
@@ -553,13 +559,12 @@ function boot(){
   sun.intensity=2.25;h.intensity=2;
   const f=1-Math.exp(-Math.min(dt,.13)*(settings.reducedMotion?3.2:5.4));look.lerp(goal,s&&key!=='tree'&&dist<550?1-Math.exp(-dt*(settings.reducedMotion?11:22)):f);dist+=(distTo-dist)*f;
   yaw+=(yawTo-yaw)*f;pitch+=(pitchTo-pitch)*f;zoom+=(zoomTo-zoom)*f;
+  if(run?.inside)look.lerp(goal,Math.min(1,run.age*6));
   let r=dist*zoom;camera.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*r,look.y+Math.sin(pitch)*r,look.z+Math.cos(yaw)*Math.cos(pitch)*r);
   scene.fog.near=r+360;scene.fog.far=r+2350;
   camera.lookAt(look);
-  if(run?.inside){
-   camera.layers.set(2);passageCamera(camera,run.inside,run.axis.x);
-   scene.fog.near=28;scene.fog.far=152;
-  }
+  const cut=run?.inside?sectionDepth(run.inside,run.axis.x,r):1;
+  if(camera.near!==cut){camera.near=cut;camera.updateProjectionMatrix();}
   biome.update(s,run,vis,t,camera,settings.reducedMotion);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10),!s,score);renderer.render(scene,camera);
  }
  setBiome('tree');resize();dist=distTo;look.copy(goal);$('glass').dataset.renderer='webgl';requestAnimationFrame(frame);

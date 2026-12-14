@@ -93,7 +93,7 @@ export function massif(key){
    if(peak){
     const snowline=975+135*seam+70*Math.sin(27*a);
     c=new T.Color(y>snowline?0xe5f5ff:y>snowline-68?0x95afc9:y>490?0x53627a:y>260?0x687875:0x496651);
-   }else c=new T.Color([0x224b63,0x236e79,0x41a8a1,0xe69d99][Math.max(0,Math.min(3,Math.floor((y+110*seam)/415)))]);
+   }else c=new T.Color([0x222383,0x5e1d9b,0x007eb1,0x00d0a4][Math.max(0,Math.min(3,Math.floor((y+110*seam)/415)))]);
    c.multiplyScalar(light);colors.push(c.r,c.g,c.b);
    if(j){
     const i=j*N+k,n=j*N+(k+1)%N;

@@ -418,22 +418,37 @@ function coralGeo(seed,depth=2,spread=.5){
  grow([0,0,0],[0,1,0],.42,.085,depth);return merge(parts);
 }
 function reefWorld(key,cfg,root,atmosphere,rng,A){
- const porous=mapped(repeatTex(tex.porous(),1,3),0xe6d2b4,{tint:0xffffff,roughness:.85});
+ const porous=mapped(repeatTex(tex.porous(),1,3),0x1fb9a7,{tint:0xffffff,roughness:.85});
  const coralM=mapped(null,0xffffff,{roughness:.6,flat:true});
  // Porous coral shelves under the tracks, topped with coral.
  const shelves=[],tufts=[],brains=[];
- const tuftCols=[0xff7aa8,0xff9a5c,0xb07ae8,0xff6f6f,0xffd060,0x7ad8c8,0xe86ad0];
+ const tuftCols=[0xff1467,0xff5a13,0x8734ff,0xff2333,0xffbc05,0x00ffbc,0xf609c7];
  for(const c of A.candidates(15)){
   const a=c.th,sr=Math.hypot(...[0,2].map(k=>surface(key,a,c.y)[k]-[c.cx,0,c.cz][k]));
   const inner=sr*.97;if(c.r<inner+8||A.covered(c,inner,6,40))continue;
   const L=c.r+4-inner,mid=inner+L/2;
   if(!A.boxClear([c.cx+Math.sin(a)*mid,c.y-14,c.cz+Math.cos(a)*mid],radialQuat(a),[-12,-29,-L/2],[12,11.6,L/2+1]))continue;
-  shelves.push({p:[c.cx+Math.sin(a)*mid,c.y-14,c.cz+Math.cos(a)*mid],s:[19,22,L],q:radialQuat(a),i:c.i,c:[0xf6e6cc,0xeed2bc,0xf2dcd0,0xe2d8cc,0xecccb8,0xd8d0dc][Math.floor(rng()*6)]});
+  shelves.push({p:[c.cx+Math.sin(a)*mid,c.y-14,c.cz+Math.cos(a)*mid],s:[19,22,L],q:radialQuat(a),i:c.i,c:[0xff7250,0xec2059,0x04cbc5,0x9446f1,0xff9925,0x427afb][Math.floor(rng()*6)]});
   if(rng()<.55){const rr=inner+L*(.1+rng()*.45),h=16+rng()*26;tufts.push({p:[c.cx+Math.sin(a)*rr,c.y-3.5,c.cz+Math.cos(a)*rr],s:[h,h,h],r:[0,rng()*6,0],c:tuftCols[Math.floor(rng()*7)],i:c.i});}
-  if(rng()<.2){const rr=inner+L*.3,s=4+rng()*5;brains.push({p:[c.cx+Math.sin(a)*rr,c.y-3.5,c.cz+Math.cos(a)*rr],s:[s,s*.7,s],c:[0xc8a0e8,0xf4b0a0,0xa8d890][k3(rng)],i:c.i});}
+  if(rng()<.2){const rr=inner+L*.3,s=4+rng()*5;brains.push({p:[c.cx+Math.sin(a)*rr,c.y-3.5,c.cz+Math.cos(a)*rr],s:[s,s*.7,s],c:[0xaf11e8,0xff6335,0x20de91][k3(rng)],i:c.i});}
  }
  const lg=ledgeGeo(29),cA=coralGeo(3),cB=coralGeo(8,2,.8),dome=new T.SphereGeometry(1,14,8,0,TAU,0,Math.PI/2);
  const brainM=mapped(repeatTex(tex.porous(),2,2),0xffffff,{roughness:.7});
+ // Keep the saturated pigment under bright sunlight. Caustics follow world
+ // height so all colonies catch the same ripples as they travel past.
+ const waterTime={value:0};
+ atmosphere.push({i:-1,update(t){waterTime.value=t;}});
+ for(const mat of [coralM,brainM,porous]){
+  mat.toneMapped=false;
+  mat.onBeforeCompile=shader=>{
+   shader.uniforms.uWaterTime=waterTime;
+   shader.fragmentShader='uniform float uWaterTime;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    vec3 reefP=(vec4(-vViewPosition,1.0)*viewMatrix).xyz+cameraPosition;
+    float glint=sin(reefP.x*.065+uWaterTime)+sin(reefP.z*.098+reefP.y*.11-uWaterTime*.76);
+    float caustic=pow(max(0.,1.-abs(glint)),5.);
+    totalEmissiveRadiance+=diffuseColor.rgb*(.19+caustic*.83)+vec3(.015,.085,.09)*caustic;`);
+  };
+ }
  for(let i=0;i<10;i++){
   instanced(lg,porous,shelves.filter(b=>b.i===i),root,'coral shelves '+i);
   const tt=tufts.filter(b=>b.i===i);
@@ -464,7 +479,7 @@ function reefWorld(key,cfg,root,atmosphere,rng,A){
   antlers.push({p:[p[0]-.05*r*Math.sin(a),y-12,p[2]-.05*r*Math.cos(a)],q:aim([Math.sin(a)*.86,1,Math.cos(a)*.86]),s:[size,size,size],c:tuftCols[(j*3)%7]});
   for(let k=0;k<3;k++){
    const w=size*(.49-.09*k),d=size*.14*k;
-   plates.push({p:[p[0]+Math.sin(a)*d,y+k*13,p[2]+Math.cos(a)*d],s:[w,9,w*.78],r:[0,a,.09],c:k===0?0xffdeb7:tuftCols[(j+2)%7]});
+   plates.push({p:[p[0]+Math.sin(a)*d,y+k*13,p[2]+Math.cos(a)*d],s:[w,9,w*.78],r:[0,a,.09],c:k===0?0xffcb45:tuftCols[(j+2)%7]});
   }
  }
  instanced(coralGeo(72,3,1.18),coralM,antlers,root,'giant branching staghorns');
@@ -529,7 +544,7 @@ function reefWorld(key,cfg,root,atmosphere,rng,A){
  const cloudM=mapped(null,0xffffff,{roughness:1,emissive:0xffffff,emissiveIntensity:.25});
  const cloud=new T.Group();cloud.position.set(-PLINTH.reef*.35,top+170,-PLINTH.reef*.2);root.add(cloud);
  for(let k=0;k<9;k++){const b=new T.Mesh(new T.SphereGeometry(1,16,10),cloudM);const s=40+rng()*45;b.scale.set(s*1.3,s,s);b.position.set((k-4)*48+rng()*20,rng()*30,rng()*40);cloud.add(b);}
- const tankM=new T.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.09,depthWrite:false,side:T.DoubleSide});
+ const tankM=new T.MeshBasicMaterial({color:0x07bada,transparent:true,opacity:.035,depthWrite:false,side:T.DoubleSide});
  const tank=new T.Group();root.add(tank);
  const wall=new T.Mesh(new T.CylinderGeometry(PLINTH.reef,PLINTH.reef,top,96,1,true),tankM);wall.position.y=top/2;tank.add(wall);
  const rim=new T.Mesh(new T.TorusGeometry(PLINTH.reef,4,8,160),new T.MeshBasicMaterial({color:0xeaffff,transparent:true,opacity:.6,depthWrite:false}));rim.rotation.x=Math.PI/2;rim.position.y=top;tank.add(rim);

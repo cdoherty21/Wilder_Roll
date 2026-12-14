@@ -20,7 +20,7 @@ export function landscape(world,layers,key,rng){
    if(ocean){
     const rock=[0x236f83,0x145273,0x103854][band];
     piece('stone',x,y-size,z,size,size*1.55,size*.76,rock,rng()*.42,a);
-    const tint=[0x338491,0x246a80,0x245276,0x674969][(i+band)%4];
+    const tint=[0x03c2b4,0x5743c9,0x0d81ad,0xc83d92][(i+band)%4];
     for(let j=-2;j<=2;j++){
      const h=size*(.45+rng()*.94),angle=j*.27;
      const offset=Math.sin(angle)*h*.5;

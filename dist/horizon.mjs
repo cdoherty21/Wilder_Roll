@@ -9,9 +9,9 @@ export function horizon(key){
  const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const sky=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,
   uniforms:{sea:{value:sea},time:{value:0},height:{value:0},
-   top:{value:new T.Color(sea?0x3cc8d8:snow?0x2a2c6c:0x1d4636)},
-   mist:{value:new T.Color(sea?0x0e5f88:snow?0xe0a6c6:0xe9b56e)},
-   deep:{value:new T.Color(sea?0x03122a:snow?0x1a1b46:0x0a1e16)}},
+   top:{value:new T.Color(sea?0x06f6e6:snow?0x2a2c6c:0x1d4636)},
+   mist:{value:new T.Color(sea?0x0057aa:snow?0xe0a6c6:0xe9b56e)},
+   deep:{value:new T.Color(sea?0x110b42:snow?0x1a1b46:0x0a1e16)}},
   vertexShader:`varying vec3 ray;
    void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 ray;uniform vec3 top,mist,deep;uniform float time,height;uniform bool sea;
@@ -53,7 +53,7 @@ export function horizon(key){
   }`});
  const dome=new T.Mesh(new T.SphereGeometry(1800,48,24),sky);dome.renderOrder=-10;world.add(dome);
  const layers=[],tau=2*Math.PI;
- const palette=sea?[0x166584,0x114765,0x092948]:snow?[0x9a7aa6,0x5e5a92,0x30366e]:[0x4a6a4c,0x27473a,0x11291f];
+ const palette=sea?[0x106db3,0x303286,0x081e59]:snow?[0x9a7aa6,0x5e5a92,0x30366e]:[0x4a6a4c,0x27473a,0x11291f];
  for(let j=0;j<3;j++){
   const layer=new T.Group();world.add(layer);layers.push(layer);
   const radius=970-j*300,positions=[],colors=[],base=new T.Color(palette[j]);

@@ -1,3 +1,4 @@
+import {currents} from './currents.mjs';
 import {chamber} from './gallery-scene.mjs';
 import {dropScene} from './drop-scene.mjs';
 import {massif,surface,radius,ground,shapeStage,spine,bearing,bend} from './terrain.mjs';
@@ -18,7 +19,7 @@ const sheer=(c,a)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:a,d
 const kits={
  tree:{bark:[0x693522,0x965237,0xb36b42,0x85523d], foliage:[0x315b38,0x527343,0x768447,0x929654], stone:[0x575e47,0x6a764c,0x434e39], rail:0xe6bd72,trim:0x996338,plant:0x7eac5c,ground:0x657848,deep:0x322d21,gem:0xffc65f},
  peak:{bark:[0x61788e,0x465974,0x718b9c,0x596f88], foliage:[0x80a5b7,0x4d7580,0xc2e8f7,0xd9f6ff],stone:[0x6b8297,0x576680,0x8aabc2],rail:0xc2edf8,trim:0x689bb4,plant:0x99d2ec,ground:0xc9e6f1,deep:0x445a78,gem:0xffa66b},
- reef:{bark:[0x1f5965,0x327184,0x426f84,0x36708a], foliage:[0x52a893,0xd9739f,0xf2a47e,0x986cb5], stone:[0x456b82,0x4b8594,0x316a7e],rail:0xf6bada,trim:0x9675ac,plant:0x76d9b4,ground:0x4f9294,deep:0x194860,gem:0xffe0a2}
+ reef:{bark:[0x1f5965,0x327184,0x426f84,0x36708a], foliage:[0x52a893,0xd9739f,0xf2a47e,0x986cb5], stone:[0x3244a6,0x009d99,0x6937bf],rail:0xf6bada,trim:0x9675ac,plant:0x76d9b4,ground:0x4f9294,deep:0x194860,gem:0xffe0a2}
 };
 function obj(g,mat,p,w){const n=new T.Mesh(g,mat);n.position.copy(V(p));w.add(n);return n;}
 function sc(kind,p,s,mat,w){let n=obj(shape[kind],mat,p,w);n.scale.set(...s);return n;}
@@ -41,7 +42,7 @@ export function buildBiome(key){
  const pick=a=>a[Math.floor(rng()*a.length)], colors=ks=>ks.map(c=>m(c));
  const B=colors(K.bark), F=colors(K.foliage), rocks=colors(K.stone), rail=m(K.rail,.34,.12), trims=m(K.trim), green=m(K.plant), soil=m(K.ground), deep=m(K.deep), gold=glow(K.gem), pale=sheer(cfg.accent,.31), snow=sheer(0xdffbff,.55), win=glow(0xc1ffac,1.25);
  if(key==='tree'){const bk=tex.bark();for(const b of B){b.flatShading=false;if(bk){b.map=bk.clone();b.map.needsUpdate=true;b.map.repeat.set(3,2);b.color.multiplyScalar(1.35);}b.needsUpdate=true;}}
- const cream=new T.MeshStandardMaterial({color:0xf4e4c4,roughness:.42,metalness:.02,emissive:0x3a2608,emissiveIntensity:.18});
+ const cream=new T.MeshStandardMaterial({color:key==='reef'?0xffdf89:0xf4e4c4,roughness:.42,metalness:.02,emissive:0x3a2608,emissiveIntensity:.18});
  const brassM=new T.MeshStandardMaterial({color:0xd9a548,metalness:.78,roughness:.3});
  const marbleM=new T.MeshStandardMaterial({color:0xffc84e,emissive:0xff9a1e,emissiveIntensity:.85,metalness:.35,roughness:.22});
  const turf=new T.Group();S.add(turf);
@@ -169,7 +170,7 @@ export function buildBiome(key){
    }
   }
   if(key==='reef'){
-   const hues=[0xff686a,0xec9460,0xd45eb3,0xf6bd52,0x9f83ee,0x44ceb3].map(c=>m(c));
+   const hues=[0xff164e,0xff611c,0xf415bd,0xffbf10,0x893afa,0x00edc3].map(c=>m(c));
    const lip=m(0xffdfaa);
    for(let j=0;j<46;j++){
     const a=j*2.4+i*.72,y=lo+rng()*136,p=surface(key,a,y);
@@ -295,7 +296,7 @@ export function buildBiome(key){
      sc(key==='peak'?'cone':key==='reef'?'ball':'chip',[10*Math.cos(a),10*Math.sin(a),-3],[1.2,2.4,1.4],n%2?trims:rail,port).rotation.z=a-1.57;
     }
    }
-   return {gallery:chamber(g.bore,layer)};
+   const gallery=chamber(g.bore,layer);gallery(null);return {gallery};
   }
   const jaws=[];
   const yaw=bearing(key,at);
@@ -423,7 +424,7 @@ export function buildBiome(key){
   // A glowing golden marble that lights the channel around it.
   marble.add(halo(0xffc35a,7.5,.8));const shine=new T.PointLight(0xffb84d,2.2,46,1.6);marble.add(shine);
   torus([0,0,0],.92,.055,m(0xffe8c1),marble).rotation.y=.64;
-  marble.traverse(o=>o.layers.enable(2));
+
   // A showcase level replaces its last gate with a bespoke machine; the old gate is built but hidden.
   const showcase=showcaseType(s);let hidden=null;
   if(showcase){hidden=new T.Group();hidden.visible=false;route.add(hidden);}
@@ -461,10 +462,11 @@ export function buildBiome(key){
  }
  // Show another level's track too (the next section of a Full Biome Run), without its marble.
  function reveal(s){const r=routeFor(s);r.route.visible=true;r.marble.visible=false;return r;}
- const drawDrop=dropScene(key,S);
+ const drawDrop=dropScene(key,S),drift=currents(S,key);
  function update(s,run,r,t,camera,reduced=false){
+  drift(t,s,run,reduced);
   drawDrop(s&&run?run:{mode:'map'},reduced);
-  for(const o of atmosphere)if(!s||o.i<0||Math.abs(o.i-s.index)<=1)o.update(t,s);
+  for(const o of atmosphere)if(!s||o.i<0||Math.abs(o.i-s.index)<=1)o.update(reduced?0:t,s);
   if(!run||!r)return;
   r.shutters.forEach((gate,i)=>{
    if(!gate)return;
@@ -484,7 +486,7 @@ export function buildBiome(key){
   r.marble.position.copy(V(run.pos));r.marble.rotation.set(t*2.8,t*1.57,run.pos[0]*.35);
 
   r.gates.forEach(({at,pivot,jaws,axle,catcher,wheel,buckets,cords,gallery},i)=>{
-   if(gallery){if(run.inside&&run.segment===i)gallery(run);return;}
+   if(gallery){gallery(run.inside&&run.segment===i?run:null);return;}
    const active=run.mode==='gate'&&run.segment===i,g=s.gates[i],axis=run.axes[i];
    axle.rotation.z=wheel?wheel.angle+axis.x*Math.PI*2:axis.x*6.28+axis.pulse*.42;
    buckets.forEach((tray,k)=>{
