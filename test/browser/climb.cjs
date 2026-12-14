@@ -64,7 +64,11 @@ const IDS={tree:'tree',reef:'reef',peak:'peak'};
     if(handShots<2){await p.waitForTimeout(150);await shot('handoff'+c.index);handShots++;}}
    if(c.lost){
     if(!lostShot){await shot('fell');lostShot=true;}
-    await key('tap');log.push('quick retry of section '+(c.index+1));await p.waitForTimeout(100);continue;
+    await key('tap');log.push('quick retry of section '+(c.index+1));await p.waitForTimeout(100);
+    // The view must follow the new section machine, not the one that fell.
+    const shown=await p.evaluate(()=>window.wilder.debug.run.mode);
+    if(shown==='lost'||shown==='fall'){errs.push('after a retry the view still shows the lost machine');break;}
+    continue;
    }
    const sab=c.index===1&&!sabotaged;
    const st=await decide(sab);

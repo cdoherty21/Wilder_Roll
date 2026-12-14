@@ -53,6 +53,7 @@ Requirements checked against official docs on 2026-12-13:
 ### Needs device or sandbox testing
 - [ ] Google Play purchase, cancellation, pending purchase (use the "slow test card" options), refund, and reinstall + restore, using license testers on an internal or closed testing track.
 - [ ] StoreKit sandbox: purchase, Ask to Buy (pending), cancel, Restore Purchases, delete + reinstall.
+- [ ] Frame rate on a mid-range Android phone and an iPhone with the diorama worlds (`dist/diorama.mjs`: instanced cliffs, pines, corals and kelp, plus glow sprites and point lights). Only checked in software-rendered headless Chromium, which is slow anyway, so real-device performance is unknown. If it struggles, lower the counts in `diorama.mjs` first.
 
 ### Needs a Mac
 - [ ] Build, sign, archive and upload the iOS app. **iOS has not been built yet.** The Swift code (`ios/App/App/WilderStorePlugin.swift`, `CapacitorView.swift`) has never been compiled. Nothing about iOS should be called launch-ready until it has been built in Xcode and tested on an iPhone.

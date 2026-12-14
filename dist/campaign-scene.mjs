@@ -6,6 +6,8 @@ import {sample,add,pointAt,mix} from './trail.mjs';
 import {showcaseType} from './showcase.mjs';
 import {buildShowcase,updateShowcase} from './showcase-scene.mjs';
 import {dressBiome} from './dressing.mjs';
+import {buildWorld,PLINTH} from './diorama.mjs';
+import {tex,halo,channelGeometry,framesAlong,instanced} from './artkit.mjs';
 const V=p=>new T.Vector3(...p);
 const shape={ico:new T.IcosahedronGeometry(1,1),chip:new T.IcosahedronGeometry(1,0),ball:new T.SphereGeometry(1,21,15),disc:new T.CylinderGeometry(1,1,1,32),cone:new T.ConeGeometry(1,1,7),box:new T.BoxGeometry(1,1,1)};
 const m=(c,r=.75,met=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:met,flatShading:r>.53});
@@ -32,9 +34,9 @@ function batch(g){
  const map=new Map();
  for(const o of g.children){if(o.isMesh&&!o.material.transparent&&!o.userData.dynamic){(map.get(o.material)||map.set(o.material,[]).get(o.material)).push(o);}}
  for(const [m,arr] of map){
-  if(arr.length<4)continue;const pp=[],nn=[];
-  for(const o of arr){o.updateMatrix();const a=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();a.applyMatrix4(o.matrix);const p=a.attributes.position.array,n=a.attributes.normal.array;for(let j=0;j<p.length;j++){pp.push(p[j]);nn.push(n[j]);}a.dispose();g.remove(o);}
-  const b=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pp,3)).setAttribute('normal',new T.Float32BufferAttribute(nn,3));b.computeBoundingSphere();g.add(new T.Mesh(b,m));
+  if(arr.length<4)continue;const pp=[],nn=[],uu=[],withUV=arr.every(o=>o.geometry.attributes.uv);
+  for(const o of arr){o.updateMatrix();const a=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();a.applyMatrix4(o.matrix);const p=a.attributes.position.array,n=a.attributes.normal.array;for(let j=0;j<p.length;j++){pp.push(p[j]);nn.push(n[j]);}if(withUV){const u=a.attributes.uv.array;for(let j=0;j<u.length;j++)uu.push(u[j]);}a.dispose();g.remove(o);}
+  const b=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pp,3)).setAttribute('normal',new T.Float32BufferAttribute(nn,3));if(withUV)b.setAttribute('uv',new T.Float32BufferAttribute(uu,2));b.computeBoundingSphere();g.add(new T.Mesh(b,m));
  }
 }
 export function buildBiome(key){
@@ -42,17 +44,22 @@ export function buildBiome(key){
  let seed={tree:406,peak:821,reef:813}[key];const rng=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  const pick=a=>a[Math.floor(rng()*a.length)], colors=ks=>ks.map(c=>m(c));
  const B=colors(K.bark), F=colors(K.foliage), rocks=colors(K.stone), rail=m(K.rail,.34,.12), trims=m(K.trim), green=m(K.plant), soil=m(K.ground), deep=m(K.deep), gold=glow(K.gem), good=glow(0xaef4ce,1.0), pale=sheer(cfg.accent,.31), snow=sheer(0xdffbff,.55), win=glow(0xc1ffac,1.25);
+ if(key==='tree'){const bk=tex.bark();for(const b of B){b.flatShading=false;if(bk){b.map=bk.clone();b.map.needsUpdate=true;b.map.repeat.set(3,2);b.color.multiplyScalar(1.35);}b.needsUpdate=true;}}
+ const cream=new T.MeshStandardMaterial({color:0xf4e4c4,roughness:.42,metalness:.02,emissive:0x3a2608,emissiveIntensity:.18});
+ const brassM=new T.MeshStandardMaterial({color:0xd9a548,metalness:.78,roughness:.3});
+ const marbleM=new T.MeshStandardMaterial({color:0xffc84e,emissive:0xff9a1e,emissiveIntensity:.85,metalness:.35,roughness:.22});
  const turf=new T.Group();S.add(turf);
- S.add(ground(key));
  if(key!=='tree'){
-  S.add(massif(key));
-  for(let i=0;i<120;i++){
+  const body=massif(key);S.add(body);
+  const detail=key==='peak'?tex.granite():tex.porous();
+  if(detail){body.material.map=detail.clone();body.material.map.needsUpdate=true;body.material.map.repeat.set(1,1);body.material.color.setScalar(key==='peak'?1.15:1.08);body.material.needsUpdate=true;}
+  for(let i=0;i<0;i++){
    const a=i*137.5,p=polar(a,radius(key,0)+645+rng()*600,-18);
    rock(p,26+rng()*65,pick(rocks),turf,.63);
    if(key==='reef')coral(p,turf,38,45+rng()*50,pick(F),i);
   }
-  if(key==='reef'){
-   // Fringing colonies grow from the seabed beyond the outermost rail.
+  if(false){
+   // (The far seabed now ends at the diorama base.)
    const fans=[0xee696d,0xcb5d93,0xff954d,0x9573cb].map(c=>m(c));
    for(let j=0;j<19;j++){
     const a=j*137.51,r=1470+rng()*160,h=135+rng()*295;
@@ -84,6 +91,7 @@ export function buildBiome(key){
  for(let j=0;j<215;j++){
   const a=j*137.51,r=205+rng()*670,p=polar(a,r,-5-Math.max(0,r-240)*.052);
   const h=12+rng()*31;
+  if(r>PLINTH.tree-20)continue;
   if(r<600&&cfg.stages[0].paths.flat().some(q=>Math.cos(a*Math.PI/180-bearing(key,q))>.91))continue;
   rock(p,h,pick(rocks),turf,.79);
   if(j%3===0||r<330)continue;
@@ -240,6 +248,7 @@ export function buildBiome(key){
 
 
  }
+ buildWorld(key,cfg,S,atmosphere,rng);
  dressBiome(key,cfg,S,atmosphere,rng);
  for(const part of S.children)part.userData.terrain=true;
  const overview=new T.Group();S.add(overview);
@@ -247,7 +256,7 @@ export function buildBiome(key){
  const outlines=cfg.stages.map(s=>{
   const layer=group([0,0,0],S);
   s.paths.forEach((p,i)=>{
-   tube(p,key==='tree'?1.32:2.65,rail,layer,p.length>10?88:32);
+   const n=p.length>10?110:40;layer.add(new T.Mesh(channelGeometry(Array.from({length:n+1},(_,k)=>sample(p,k/n)),{seg:6}),cream));
    if(!s.gates[i])return;
    const start=p.at(-1),end=s.exits[i];
    rod(start,end,.95,.95,trims,layer);
@@ -258,17 +267,25 @@ export function buildBiome(key){
  });
  for(let i=0;i<10;i++)sc('ball',mins[i],[2.8,2.8,2.8],gold,overview);
  sc('ball',cfg.stages.at(-1).end,[3.8,3.8,3.8],win,overview);
+ // The active track: a cream channel with brass collars; on the redwood, a plank deck and rope railings.
+ const collarGeo=new T.TorusGeometry(2.98,.36,6,16,2.4).rotateZ(-Math.PI/2-1.2),boxGeo=new T.BoxGeometry(1,1,1),postGeo=new T.CylinderGeometry(.32,.38,1,6);
+ const plankM=new T.MeshStandardMaterial({color:0xb98552,roughness:.8,map:tex.planks()||null}),ropeM=new T.MeshStandardMaterial({color:0xcfb07a,roughness:.95});
  function path(p,layer,part){
-  const count=p.length>10?110:30;
-  const pts=Array.from({length:count},(_,j)=>{
-   const t=j/(count-1),A=sample(p,t),a=sample(p,t-.012),b=sample(p,t+.012);
-   const x=b[2]-a[2],z=a[0]-b[0],l=Math.hypot(x,z)||1;
-   return {A,d:[x/l*1.70,0,z/l*1.70]};
+  const count=p.length>10?170:48,pts=Array.from({length:count+1},(_,k)=>sample(p,k/count));
+  layer.add(new T.Mesh(channelGeometry(pts),cream));
+  const F=framesAlong(pts),collars=[],planks=[],posts=[],ropes=[[],[],[],[]];
+  F.forEach(({p:c,t,s:sd,u},j)=>{
+   const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(sd,u,t.clone().negate()));
+   if(j%7===3)collars.push({p:c.toArray(),q});
+   if(key!=='tree')return;
+   if(j%2===0)planks.push({p:c.clone().addScaledVector(u,-3.05).toArray(),s:[8.2,.7,1.7],q});
+   if(j%8===0)for(const k of [-1,1])posts.push({p:c.clone().addScaledVector(sd,k*3.9).addScaledVector(u,.3).toArray(),s:[1,6.4,1],q});
+   if(j%2===0)[-1,1].forEach((k,m)=>{ropes[m*2].push(c.clone().addScaledVector(sd,k*3.9).addScaledVector(u,3.3));ropes[m*2+1].push(c.clone().addScaledVector(sd,k*3.9).addScaledVector(u,1.4));});
   });
-  for(const k of [-1,1])tube(pts.map(({A,d})=>add(add(A,d,k),[0,-1.54,0])),.58,rail,layer,count+12);
-  tube(pts.map(({A})=>add(A,[0,-2.1,0])),.69,trims,layer,count+12);
-  for(let j=4;j<pts.length-1;j+=8){const {A,d}=pts[j];rod(add(add(A,d,-1.35),[0,-2.15,0]),add(add(A,d,1.35),[0,-2.15,0]),.52,.52,trims,layer,6);
-   const [cx,cz]=spine(key,A[1]-8),inn=[mix(A[0],cx,key==='tree'?.81:.5),A[1]-8,mix(A[2],cz,key==='tree'?.81:.5)];rod(add(A,[0,-2.1,0]),inn,.44,.72,trims,layer,7);
+  instanced(collarGeo,brassM,collars,layer,'collars');
+  if(key==='tree'){
+   instanced(boxGeo,plankM,planks,layer,'deck');instanced(postGeo,plankM,posts,layer,'posts');
+   for(const r of ropes)if(r.length>2){const c=new T.CatmullRomCurve3(r);layer.add(new T.Mesh(new T.TubeGeometry(c,r.length*2,.22,5,false),ropeM));}
   }
  }
  function makeGate(g,i,s,layer){
@@ -367,7 +384,9 @@ export function buildBiome(key){
   sc('disc',add(stop,[0,-2.05,0]),[4.8,1.9,4.8],trims,base);
   const fin=torus(add(stop,[0,-.65,0]),4.15,.5,win,base,true);fin.userData.dynamic=true;
   pin(depart,'START','#b5fcd8',route);pin(stop,'FINISH','#ffd78a',route);
-  const marble=sc('ball',depart,[1.9,1.9,1.9],gold,route);
+  const marble=sc('ball',depart,[1.9,1.9,1.9],marbleM,route);
+  // A glowing golden marble that lights the channel around it.
+  marble.add(halo(0xffc35a,7.5,.8));const shine=new T.PointLight(0xffb84d,2.2,46,1.6);marble.add(shine);
   torus([0,0,0],.92,.055,m(0xffe8c1),marble).rotation.y=.64;
   // A showcase level replaces its last gate with a bespoke machine; the old gate is built but hidden.
   const showcase=showcaseType(s);let hidden=null;
@@ -398,7 +417,7 @@ export function buildBiome(key){
  // Show another level's track too (the next section of a Full Biome Run), without its marble.
  function reveal(s){const r=routeFor(s);r.route.visible=true;r.marble.visible=false;return r;}
  function update(s,run,r,t,camera){
-  for(const o of atmosphere)if(!s||o.i<0||Math.abs(o.i-s.index)<=1)o.update(t);
+  for(const o of atmosphere)if(!s||o.i<0||Math.abs(o.i-s.index)<=1)o.update(t,s);
   if(!run||!r)return;
   r.shutters.forEach((gate,i)=>{
    if(!gate)return;

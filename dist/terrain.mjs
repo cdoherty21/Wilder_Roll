@@ -81,19 +81,19 @@ export function surface(key,a,y){
  return [x+r*relief*Math.sin(a),y,z+r*relief*Math.cos(a)];
 }
 export function massif(key){
- const peak=key==='peak',N=112,H=56,verts=[],colors=[],indices=[];
+ const peak=key==='peak',N=112,H=56,verts=[],colors=[],indices=[],uvs=[];
  for(let j=0;j<=H;j++){
   for(let k=0;k<N;k++){
    const a=k/N*Math.PI*2,y=-42+(peak?1618:1566)*j/H;
    const p=surface(key,a,y);
    if(peak&&j===H){const [x,z]=spine(key,y);p[0]=x;p[2]=z;}
-   verts.push(...p);
+   verts.push(...p);uvs.push(k/N*14,y/150);
    const seam=Math.sin(7*a+y*.001)+.45*Math.sin(17*a+.015*y),light=.93+.11*seam;
    let c;
    if(peak){
     const snowline=975+135*seam+70*Math.sin(27*a);
     c=new T.Color(y>snowline?0xe5f5ff:y>snowline-68?0x95afc9:y>490?0x53627a:y>260?0x687875:0x496651);
-   }else c=new T.Color([0x18435c,0x206171,0x327d80,0x468f87][Math.max(0,Math.min(3,Math.floor((y+110*seam)/415)))]);
+   }else c=new T.Color([0x8fa9b0,0xc9b49a,0xe0c8a6,0xeed8b8][Math.max(0,Math.min(3,Math.floor((y+110*seam)/415)))]);
    c.multiplyScalar(light);colors.push(c.r,c.g,c.b);
    if(j){
     const i=j*N+k,n=j*N+(k+1)%N;
@@ -103,12 +103,12 @@ export function massif(key){
  }
  if(!peak){
   const [x,z]=spine(key,1524),center=verts.length/3;
-  verts.push(x,1526,z);colors.push(.12,.4,.34);
+  verts.push(x,1526,z);colors.push(.93,.85,.72);uvs.push(0,0);
   for(let i=0;i<N;i++)indices.push(H*N+i,H*N+(i+1)%N,center);
  }
  const geo=new T.BufferGeometry();
  geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));
- geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
  geo.setIndex(indices);geo.computeVertexNormals();
  const body=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94,side:T.DoubleSide}));
  body.name=peak?'Alpine massif':'Coral reef shelf';return body;

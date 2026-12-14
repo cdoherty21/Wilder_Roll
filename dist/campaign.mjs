@@ -140,7 +140,7 @@ function boot(){
   if(!campaigns[k])return;
   if(biome)scene.remove(biome.S);key=k;biome=cache[k]||=(buildBiome(k));scene.add(biome.S);
   document.body.dataset.biome=k;
-  scene.fog=new T.Fog(k==='tree'?0x7a8a6c:k==='peak'?0x998fa9:0x236685,3000,6000);
+  scene.fog=new T.Fog(k==='tree'?0x46523a:k==='peak'?0x8a84b2:0x16577a,3000,6000);
   h.color.setHex(k==='peak'?0xe9f5ff:k==='reef'?0xc5fff3:0xffedd1);h.groundColor.setHex(k==='reef'?0x587caf:0x748a9e);
   sun.color.setHex(k==='peak'?0xe4f4ff:k==='reef'?0xc8fff4:0xffd8a0);rim.color.setHex(k==='reef'?0xa3bdff:k==='peak'?0xbbc5fd:0xa4f8ca);
   aura.material.color.setHex(campaigns[k].accent);
@@ -321,7 +321,7 @@ function boot(){
   if(shot?.kind==='finale'||cine){skip();return;}
   if(climb){
    if(climb.mode==='done'){map();return;}
-   unlockSound();const lost=climb.lost;climb.press();if(lost){ui='';sfx(key,'tick');}drawUI();return;
+   unlockSound();const lost=climb.lost;climb.press();if(lost){showSection();ui='';sfx(key,'tick');}drawUI();return;
   }
   if(run.mode==='won'){
    if(index===9)map();
@@ -351,7 +351,7 @@ function boot(){
  $('watchclimb').addEventListener('click',()=>startCine());
  $('offerwatch').addEventListener('click',()=>{$('offer').hidden=true;startCine();});
  $('offerclose').addEventListener('click',()=>{$('offer').hidden=true;canvas.focus({preventScroll:true});});
- $('retrysection').addEventListener('click',()=>{if(climb?.lost){climb.press();climb.release();ui='';drawUI();}canvas.focus({preventScroll:true});});
+ $('retrysection').addEventListener('click',()=>{if(climb?.lost){climb.press();climb.release();showSection();ui='';drawUI();}canvas.focus({preventScroll:true});});
  $('restartclimb').addEventListener('click',()=>{restartClimb();canvas.focus({preventScroll:true});});
  $('pausemap').addEventListener('click',()=>map());
  $('buy').addEventListener('click',()=>store.purchase());
@@ -521,7 +521,7 @@ function boot(){
   yaw+=(yawTo-yaw)*f;pitch+=(pitchTo-pitch)*f;zoom+=(zoomTo-zoom)*f;
   let r=dist*zoom;camera.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*r,look.y+Math.sin(pitch)*r,look.z+Math.cos(yaw)*Math.cos(pitch)*r);
   scene.fog.near=r+360;scene.fog.far=r+2350;
-  camera.lookAt(look);biome.update(s,run,vis,t,camera);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10));renderer.render(scene,camera);
+  camera.lookAt(look);biome.update(s,run,vis,t,camera);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10),!s);renderer.render(scene,camera);
  }
  setBiome('tree');resize();dist=distTo;look.copy(goal);$('glass').dataset.renderer='webgl';requestAnimationFrame(frame);
 }
