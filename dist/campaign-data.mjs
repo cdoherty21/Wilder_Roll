@@ -125,6 +125,8 @@ export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=
    const outNext=knots[j+1]?.[0]??finish[0],sign=Math.sign(outNext-a)||1;
    const drive=drives[c],nextHeight=knots[j+1]?.[2]??100;
    const out=[a+sign*Math.min(key==='tree'?19:2050/(radius(key,at[2])+120),Math.abs(outNext-a)*.48),r+(j%2?5:2),low+STEP*nextHeight/100+(j===0&&i%2===0?12:4)];
+   // The heartwood bridge crosses the stem and rejoins the next rail on the far side.
+   if(key==='tree'&&i===3&&j===3){out[0]=a-180;out[1]=68;}
    const spread=Math.max(.106,.17-i*.009);
 
    const pos=route.at(-1),exit=polar(...out),delta=vector(pos,exit).map(n=>n*2);

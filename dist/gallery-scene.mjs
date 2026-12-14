@@ -6,8 +6,9 @@ const enamel=(color,metalness=.3)=>new T.MeshStandardMaterial({color,metalness,r
 const glow=color=>new T.MeshBasicMaterial({color});
 const forward=new T.Vector3(0,0,1);
 export function chamber(b,parent){
- const {curve,key,length}=b,wood=key==='tree',ice=key==='peak';
- const [shadow,lit,edge,accent]=wood?[0x301524,0xa44323,0xffae43,0xffda86]:ice?[0x0a173c,0x3167a9,0x74cbff,0xbeffff]:[0x1b0a43,0x235187,0xec638f,0x5bffdc];
+ if(b.key==='tree')return cradle(b,parent);
+ const {curve,key,length}=b,ice=key==='peak';
+ const [shadow,lit,edge,accent]=ice?[0x0a173c,0x3167a9,0x74cbff,0xbeffff]:[0x1b0a43,0x235187,0xec638f,0x5bffdc];
  const root=new T.Group();root.name=b.name;parent.add(root);
  const metal=enamel(edge,.48),light=glow(accent),porcelain=enamel(0xffecd2);
  function mesh(geo,mat,group=root){
@@ -27,7 +28,7 @@ export function chamber(b,parent){
  const low=new T.Color(shadow),high=new T.Color(lit);
  for(let j=0;j<=n;j++)for(let k=0;k<=sides;k++){
   const a=k*tau/sides;
-  const v=wood?Math.sin(a*9+j*.06+1.6*Math.sin(a*4+j*.13)):ice?Math.cos(k*87+Math.floor(j/3)*73):Math.sin(a*4-j*.19+Math.cos(j*.17));
+  const v=ice?Math.cos(k*87+Math.floor(j/3)*73):Math.sin(a*4-j*.19+Math.cos(j*.17));
   colors.push(...low.clone().lerp(high,.46+.38*v).toArray());
  }
  shell.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -48,12 +49,12 @@ export function chamber(b,parent){
   for(let i=0;i<9;i++){
    const a=tau*i/9+j*.09,pos=new T.Vector3(17*Math.cos(a),17*Math.sin(a),0).applyQuaternion(q).add(p);
    const turn=q.clone().multiply(new T.Quaternion().setFromAxisAngle(forward,a));
-   buds.push({p:pos.toArray(),q:turn,s:wood?[2,1,3]:ice?[3.6,1.6,2]:[2,2.4,2.7],c:i%3?edge:lit});
+   buds.push({p:pos.toArray(),q:turn,s:ice?[3.6,1.6,2]:[2,2.4,2.7],c:i%3?edge:lit});
    stars.push({p:pos.lerp(p,.19).toArray(),s:.22+.15*Math.cos(j+i)});
   }
  }
  instanced(new T.TorusGeometry(1,.034,6,ice?8:32),metal,ribs,root,'vault ribs');
- instanced(wood?new T.BoxGeometry():ice?new T.OctahedronGeometry():new T.SphereGeometry(1,8,5),enamel(0xffffff),buds,root,'vault ornaments');
+ instanced(ice?new T.OctahedronGeometry():new T.SphereGeometry(1,8,5),enamel(0xffffff),buds,root,'vault ornaments');
  instanced(new T.IcosahedronGeometry(.95),light,stars,root,'inlay');
  for(const k of [-1,1]){
   const pts=[];
@@ -66,19 +67,7 @@ export function chamber(b,parent){
  const actions=[];
  for(let j=1;j<=3;j++){
   const frame=mount(j/4);
-  if(wood){
-   for(const sign of [-1,1]){
-    const pivot=new T.Group();pivot.position.set(sign*11,0,0);frame.add(pivot);
-    mesh(new T.TorusGeometry(4,.68,7,21),metal,pivot);
-    for(let i=0;i<10;i++){
-     const a=tau*i/10,d=mesh(new T.BoxGeometry(2,1.3,2),porcelain,pivot);
-     d.position.set(4*Math.cos(a),4*Math.sin(a),0);d.rotation.z=a;
-    }
-    mesh(new T.BoxGeometry(10,1.1,1.2),metal,pivot).position.x=-sign*5;
-    mesh(new T.SphereGeometry(1.1),light,pivot).position.x=-sign*10;
-    actions.push(r=>pivot.rotation.z=sign*(r.down===(j%2===0)?1.18:0));
-   }
-  }else if(ice){
+  if(ice){
    const rotor=new T.Group();frame.add(rotor);
    mesh(new T.TorusGeometry(12,1,8,32),porcelain,rotor);
    for(let i=0;i<8;i++){
@@ -105,8 +94,54 @@ export function chamber(b,parent){
   root.visible=!!r;
   if(!r)return;
   const {p,q}=anchor(r.axis.x);sled.position.copy(p);sled.position.y-=2;sled.quaternion.copy(q);
-  if(!wood&&!ice)bowl.scale.x=bowl.scale.z=4.5-6*r.axis.v;
+  if(!ice)bowl.scale.x=bowl.scale.z=4.5-6*r.axis.v;
   if(ice){bowl.scale.y=r.down?.34:.72;lamp.intensity=r.axis.wound?260:140;}
   for(const f of actions)f(r);
+ };
+}
+
+// The whole bridge stays in the exterior scene before and after boarding.
+export function cradle(b,parent){
+ const root=new T.Group();parent.add(root);root.name='Heartwood cradle';
+ const wood=enamel(0x8f4021,.05),gold=enamel(0xffb43c,.58),ivory=enamel(0xffe3a2),cord=enamel(0x4d251b);
+ const wheel=new T.TorusGeometry(3.4,.45,8,32),shaft=new T.CylinderGeometry(1,1,1,8);
+ function mesh(g,m,p,owner=root){
+  const o=new T.Mesh(g,m);o.position.set(...p);owner.add(o);return o;
+ }
+ function rod(p,q,r,m,owner=root){
+  const v=new T.Vector3(...p),d=new T.Vector3(...q).sub(v);
+  const n=mesh(shaft,m,v.addScaledVector(d,.5).toArray(),owner);
+  n.scale.set(r,d.length(),r);n.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());
+ }
+ const dir=b.curve.getTangentAt(.5),yaw=Math.atan2(-dir.z,dir.x);
+ const right=new T.Vector3(Math.sin(yaw),0,Math.cos(yaw));
+ for(const k of [-1,1]){
+  const pts=b.curve.getPoints(48).map(p=>{p.y-=8;return p.addScaledVector(right,5*k);});
+  mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),64,.41,7),gold,[0,0,0]);
+  for(const i of [0,48]){
+   const p=pts[i];
+   rod([p.x,p.y-3,p.z],[p.x,p.y+5,p.z],.9,wood);
+   mesh(wheel,gold,p.toArray()).rotation.y=yaw;
+  }
+ }
+ const car=new T.Group(),tray=new T.Group();root.add(car);car.add(tray);car.rotation.y=yaw;
+ const pulleys=[];
+ for(const k of [-1,1]){
+  const hub=new T.Group();hub.position.set(0,-8,5*k);car.add(hub);pulleys.push(hub);
+  mesh(wheel,gold,[0,0,0],hub);
+  for(let j=0;j<6;j++)rod([0,0,0],[3.4*Math.cos(j*tau/6),3.4*Math.sin(j*tau/6),0],.26,wood,hub);
+  for(const side of [-1,1])rod([0,-8,k*5],[side*3,-2.7,k*4],.2,cord,car);
+  rod([-6,-2.2,k*3.4],[6,-2.2,k*3.4],.44,gold,tray);
+  mesh(new T.SphereGeometry(.82,10,8),ivory,[6*k,-2.4,0],tray);
+ }
+ for(let j=-5;j<=5;j++)mesh(new T.BoxGeometry(.95,.66,6.7),j%2?wood:ivory,[j,-2.22,0],tray);
+ const bob=mesh(new T.SphereGeometry(1.65,14,10),gold,[0,-10,0],tray);
+ rod([0,-2.5,0],bob.position.toArray(),.27,wood,tray);
+ bob.add(halo(0xff9437,8,.55));
+ return (r,docked=false)=>{
+  const a=r?.axis,x=docked?1:a?.x||0;
+  car.position.copy(b.curve.getPointAt(x));
+  tray.rotation.z=(a?.v||0)*.65;
+  for(const h of pulleys)h.rotation.z=-x*b.length/3.4;
  };
 }

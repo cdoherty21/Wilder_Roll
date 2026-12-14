@@ -19,7 +19,7 @@ export function autoPlay(r,{bend=.6,hold=2.3}={}){
   return;
  }
  if(r.inside){
-  const want=r.cfg.key==='tree'?Math.floor(r.axis.x*4)%2===0:r.cfg.key==='peak'?!r.axis.wound:!r.down&&r.axis.v<.09;
+  const want=r.cfg.key==='tree'?(r.axis.roll||0)+r.axis.v*.3<.01:r.cfg.key==='peak'?!r.axis.wound:!r.down&&r.axis.v<.09;
   if(want)r.press();else r.release();
   return;
  }

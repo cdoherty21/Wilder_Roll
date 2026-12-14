@@ -114,6 +114,20 @@ export function buildBiome(key){
  const surf=key==='reef'?sheer(0xa3ffee,.18):null;
  for(let i=0;i<10;i++){
   const s=cfg.stages[i],lo=s.low,hi=s.high,env=new T.Group();S.add(env);stages.push(env);
+  if(key==='tree'&&i===3){
+   // The two live sides of the knot meet again above the suspended crossing.
+   for(const sign of [-1,1]){
+    const rib=(d,off)=>Array.from({length:33},(_,j)=>{
+     const t=j/32,w=Math.sin(Math.PI*t)**.72;
+     const a=.58+(sign<0?Math.PI:0);
+     return add(polar(a*180/Math.PI,6+20*w,lo-3+t*(hi-lo+6)),[d*Math.cos(a)+off*Math.sin(a),0,-d*Math.sin(a)+off*Math.cos(a)]);
+    });
+    tube(rib(0,0),10.7,B[1],env,44);
+    for(let j=0;j<12;j++)tube(rib(10*Math.cos(j*Math.PI/6),10*Math.sin(j*Math.PI/6)),1.65,B[j%4],env,34);
+   }
+   for(const y of [lo,hi])rock([0,y,0],25,B[1],env,.86);
+   batch(env);shapeStage(env,key);continue;
+  }
   if(key==='tree'){
    const r0=31-i*1.68,r1=31-(i+1)*1.68;
    rod([0,lo-2,-2],[0,hi+1,-2],r0,r1,B[1],env,16);
@@ -256,7 +270,8 @@ export function buildBiome(key){
    const n=p.length>10?110:40;layer.add(new T.Mesh(channelGeometry(Array.from({length:n+1},(_,k)=>sample(p,k/n)),{seg:6}),cream));
    if(!s.gates[i])return;
    const start=p.at(-1),end=s.exits[i];
-   rod(start,end,.95,.95,trims,layer);
+   if(s.gates[i].bore&&key==='tree')tube(s.gates[i].bore.curve.getPoints(30).map(p=>p.toArray()),1.2,rail,layer);
+   else rod(start,end,.95,.95,trims,layer);
    sc('disc',start,[4,3,4],gold,layer);
    torus(end,3.6,.7,green,layer,true);
   });
@@ -267,7 +282,7 @@ export function buildBiome(key){
  // The active track: a cream channel with brass collars; on the redwood, a plank deck and rope railings.
  const collarGeo=new T.TorusGeometry(2.98,.36,6,16,2.4).rotateZ(-Math.PI/2-1.2),boxGeo=new T.BoxGeometry(1,1,1),postGeo=new T.CylinderGeometry(.32,.38,1,6);
  const plankM=new T.MeshStandardMaterial({color:0xb98552,roughness:.8,map:tex.planks()||null}),ropeM=new T.MeshStandardMaterial({color:0xcfb07a,roughness:.95});
- function path(p,layer,part){
+ function path(p,layer,part,stage){
   const count=p.length>10?170:48,pts=Array.from({length:count+1},(_,k)=>sample(p,k/count));
   layer.add(new T.Mesh(channelGeometry(pts),cream));
   const F=framesAlong(pts),collars=[],planks=[],posts=[],ropes=[[],[],[],[]];
@@ -276,6 +291,7 @@ export function buildBiome(key){
    if(j%7===3)collars.push({p:c.toArray(),q});
    if(key!=='tree')return;
    if(j%2===0)planks.push({p:c.clone().addScaledVector(u,-3.05).toArray(),s:[8.2,.7,1.7],q});
+   if(stage.id==='tree-4'&&((part===3&&c.distanceTo(F.at(-1).p)<14)||(part===4&&c.distanceTo(F[0].p)<14)))return;
    if(j%8===0)for(const k of [-1,1])posts.push({p:c.clone().addScaledVector(sd,k*3.9).addScaledVector(u,.3).toArray(),s:[1,6.4,1],q});
    if(j%2===0)[-1,1].forEach((k,m)=>{ropes[m*2].push(c.clone().addScaledVector(sd,k*3.9).addScaledVector(u,3.3));ropes[m*2+1].push(c.clone().addScaledVector(sd,k*3.9).addScaledVector(u,1.4));});
   });
@@ -288,7 +304,7 @@ export function buildBiome(key){
  function makeGate(g,i,s,layer){
   const at=s.paths[i].at(-1),pivot=group(add(at,[0,-1.8,0]),layer),to=s.exits[i];
   if(g.bore){
-   for(const end of [at,to]){
+   if(key!=='tree')for(const end of [at,to]){
     const port=group(end,layer);port.rotation.y=bearing(key,end);
     for(let n=0;n<3;n++)torus([0,0,-n*2],8+n,.54,n===1?gold:rail,port);
     for(let n=0;n<12;n++){
@@ -419,7 +435,7 @@ export function buildBiome(key){
  function routeFor(s){
   if(stageRoutes.has(s.id))return stageRoutes.get(s.id);
   const route=new T.Group(),base=new T.Group();S.add(route);route.add(base);
-  s.paths.forEach((p,i)=>path(p,base,i));
+  s.paths.forEach((p,i)=>path(p,base,i,s));
   const marble=sc('ball',s.start,[1.9,1.9,1.9],marbleM,route);
   // A glowing golden marble that lights the channel around it.
   marble.add(halo(0xffc35a,7.5,.8));const shine=new T.PointLight(0xffb84d,2.2,46,1.6);marble.add(shine);
@@ -486,7 +502,10 @@ export function buildBiome(key){
   r.marble.position.copy(V(run.pos));r.marble.rotation.set(t*2.8,t*1.57,run.pos[0]*.35);
 
   r.gates.forEach(({at,pivot,jaws,axle,catcher,wheel,buckets,cords,gallery},i)=>{
-   if(gallery){gallery(run.inside&&run.segment===i?run:null);return;}
+   if(gallery){
+    const riding=run.inside&&run.segment===i;
+    gallery(riding?run:null,key==='tree'&&run.segment>i);return;
+   }
    const active=run.mode==='gate'&&run.segment===i,g=s.gates[i],axis=run.axes[i];
    axle.rotation.z=wheel?wheel.angle+axis.x*Math.PI*2:axis.x*6.28+axis.pulse*.42;
    buckets.forEach((tray,k)=>{

@@ -191,6 +191,7 @@ function treeWorld(key,cfg,root,atmosphere,rng,A){
  // Boughs under the tracks: each rises from the trunk to cradle the channel, with a cross plank.
  const boughs=[],planks=[],leafy=[];
  for(const c of A.candidates(24)){
+  if(c.i===3&&c.y>520&&c.y<600)continue;
   const R=trunkRadius(c.y),inner=R*.85;
   if(c.r<R+6||A.covered(c,inner))continue;
   const dir=[Math.sin(c.th),0,Math.cos(c.th)],from=[c.cx+dir[0]*inner,c.y-26,c.cz+dir[2]*inner],to=[c.p[0]-dir[0]*1.5,c.y-4.2,c.p[2]-dir[2]*1.5];
@@ -217,6 +218,7 @@ function treeWorld(key,cfg,root,atmosphere,rng,A){
  const glowM=lit(0xffa13d,1.7),cupM=new T.MeshStandardMaterial({color:0xffe3a6,emissive:0xffb54d,emissiveIntensity:1.3,transparent:true,opacity:.85,roughness:.1});
  const lipM=mapped(repeatTex(tex.bark(),1,1),0x3c2414,{tint:0x4a2c18});
  for(let i=0;i<10;i++){
+  if(i===3)continue;
   const s=cfg.stages[i],big=i===2||i===5,a=A.clearAngle(i,i*61+20),y=s.low+(big?50:44+rng()*40),R=trunkRadius(y),[cx,cz]=spine(key,y);
   const n=[Math.sin(a),0,Math.cos(a)],w=Math.min(R*.55,big?17:11),h=big?34:20;
   const g=new T.Group();g.position.set(cx+n[0]*(R+1.6),y,cz+n[2]*(R+1.6));g.rotation.y=a;root.add(g);
@@ -234,7 +236,7 @@ function treeWorld(key,cfg,root,atmosphere,rng,A){
  const caps=[],gills=[],stems=[];
  for(let k=0;k<70;k++){
   const i=k%10,y=cfg.stages[i].low+10+rng()*130,a=rng()*TAU,R=trunkRadius(y),[cx,cz]=spine(key,y);
-  if(R+14>A.inner(y)-6)continue;
+  if(i===3||R+14>A.inner(y)-6)continue;
   const n=[Math.sin(a),0,Math.cos(a)];
   for(let m=0;m<3+(k%3);m++){
    const s=3+rng()*4.5,yy=y+m*4.2-(rng()*3),out=R+s*.55;
@@ -257,7 +259,7 @@ function treeWorld(key,cfg,root,atmosphere,rng,A){
  const fronds=[],cones=[];
  for(let k=0;k<900;k++){
   const y=280+Math.pow(rng(),.7)*1330,R=trunkRadius(y),[cx,cz]=spine(key,y),room=A.inner(y)-R-10;
-  if(room<14)continue;
+  if(room<14||y>490&&y<605)continue;
   const a=rng()*TAU,len=Math.min(room*(.8+rng()*.4),y>1300?70:52),el=.2+rng()*.9;
   const d=[Math.sin(a)*Math.cos(el),Math.sin(el),Math.cos(a)*Math.cos(el)];
   const q=aim(d).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),rng()*TAU));

@@ -1,4 +1,4 @@
-import {sectionDepth} from './passage.mjs';
+import {sectionDepth,cradleView} from './passage.mjs';
 import {lightScore} from './light.mjs';
 import {frameDistance} from './framing.mjs';
 import {inventions} from './inventions.mjs';
@@ -493,7 +493,11 @@ function boot(){
     const heading=bearing(key,run.inside?s.paths[run.segment].at(-1):pos);
     yawTo=near(yaw,heading+.1+userYaw);pitchTo=(sc?.24:.21)+userPitch;
     goal.set(pos[0],pos[1]+(run.inside?0:active?1:6),pos[2]);
-    if(run.inside){
+    if(run.inside&&key==='tree'){
+     const view=cradleView(run.axis.x);
+     yawTo=near(yaw,heading+view.offset+userYaw);
+     pitchTo=view.pitch+userPitch;distTo=view.distance;
+    }else if(run.inside){
      const sweep=settings.reducedMotion?0:Math.sin(Math.PI*run.axis.x);
      distTo=Math.max(122,70/camera.aspect)+sweep*46;
      pitchTo=.21+.34*sweep+userPitch;

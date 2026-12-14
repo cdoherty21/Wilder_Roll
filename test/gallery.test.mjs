@@ -4,7 +4,7 @@ import * as T from '../dist/vendor/three.module.min.js';
 import {campaigns} from '../dist/campaign-data.mjs';
 import {autoPlay} from '../dist/autoplay.mjs';
 import {Machine} from '../dist/drive.mjs';
-import {sectionDepth} from '../dist/passage.mjs';
+import {sectionDepth,cradleView} from '../dist/passage.mjs';
 import {chamber} from '../dist/gallery-scene.mjs';
 import {spine,bearing} from '../dist/terrain.mjs';
 
@@ -18,9 +18,10 @@ for(const c of Object.values(campaigns)){
   const ray=new T.Raycaster();
   let closest=Infinity,blocked=0;
   for(let f=0;f<2000&&m.inside;f++){
-   const sweep=Math.sin(Math.PI*m.axis.x),yaw=bearing(c.key,s.paths[3].at(-1))+.1+.66*sweep,pitch=.21+.34*sweep;
+   const sweep=Math.sin(Math.PI*m.axis.x),view=c.key==='tree'?cradleView(m.axis.x):null;
+   const yaw=bearing(c.key,s.paths[3].at(-1))+(view?.offset??(.1+.66*sweep)),pitch=view?.pitch??(.21+.34*sweep);
    const target=new T.Vector3(...m.pos);
-   const dist=70/cam.aspect+46*sweep;
+   const dist=view?.distance??(70/cam.aspect+46*sweep);
    cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(dist).add(target);
    cam.near=sectionDepth(b,m.axis.x,dist);cam.updateProjectionMatrix();
    cam.lookAt(target);cam.updateMatrixWorld();
@@ -73,5 +74,20 @@ test('ambient flocks move, respond to the clutch and settle under reduced motion
   assert.ok(response.every(Number.isFinite));
   const baseline=new T.Group();currents(baseline,c.key)(5,null,{down:false},false);
   assert.notDeepEqual(response,baseline.children[0].instanceMatrix.array);
+ }
+});
+
+test('the redwood cradle crosses the trunk without clipping and rejects blind tapping',()=>{
+ const s=campaigns.tree.stages[3],b=s.gates[3].bore;
+ const p=b.curve.getPointAt(.5),[x,z]=spine('tree',p.y);
+ assert.ok(Math.hypot(p.x-x,p.z-z)<18);
+ for(const interval of [3,6,9,12,18,24,30,60,1000]){
+  const r=new Machine(s);r.mode='gate';r.segment=3;r.axis.x=0;
+  for(let i=0;i<1000&&r.inside;i++){
+   assert.equal(sectionDepth(b,r.axis.x,160),1);
+   if(i%(interval*2)<interval)r.press();else r.release();
+   r.tick(1/60);
+  }
+  assert.equal(r.mode,'fall','half-cycle '+interval);
  }
 });
