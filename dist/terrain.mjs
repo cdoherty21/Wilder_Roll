@@ -73,31 +73,62 @@ export function radius(key,y){
  if(key==='peak')return 1150*Math.pow(1-t,1.16)+8;
  return 440+84*Math.cos(t*4*Math.PI)+42*Math.sin(t*7*Math.PI)+92*Math.exp(-t*12);
 }
+const smooth=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
+function reliefAt(key,a,y){
+ const t=Math.max(0,Math.min(1,y/1570));
+ if(key==='peak'){
+  // Broad buttress below a narrow, oblique spine. Gullies run down the
+  // flank on a diagonal rather than making rings at each level height.
+  const fold=a+.56*t;
+  const buttress=Math.pow(.5+.5*Math.cos(fold-1.08),3)*(1-.70*t);
+  const ribs=Math.pow(.5+.5*Math.cos(5*fold+1.35*Math.sin(t*6)),3);
+  const chute=Math.pow(.5+.5*Math.cos(a-3.4+.29*t),18);
+  const grain=.025*Math.sin(21*a+y*.014)*Math.sin(9*a-y*.028);
+  return Math.min(.98,.67+.15*buttress+.16*ribs-.085*chute+grain);
+ }
+ // Three curving fingers of reef rock, with deep flutes between them.
+ // Their widths drift independently rather than repeating per stage.
+ const lobe=(center,sharp)=>Math.pow(.5+.5*Math.cos(a-center),sharp);
+ const fan=.28*lobe(.55+1.02*t,7)+.23*lobe(2.9-.76*t,8)+.24*lobe(4.79+.53*t,9);
+ const caves=.056*Math.sin(9*a-11*t)*Math.sin(5*a+39*t)+.021*Math.cos(17*a+121*t);
+ return Math.max(.19,.32+fan+caves+.09*Math.exp(-t*8)-.095*smooth(.74,1,t));
+}
 export function surface(key,a,y){
- const r=radius(key,y);
- const relief=key==='peak'?.84+.085*Math.cos(a*7+y*.001)+.038*Math.sin(a*15-y*.003)+.026*Math.sin(a*31+y*.01)
- : .38+.20*Math.pow(.5+.5*Math.cos(3*a+y*.003),3)+.05*Math.sin(7*a-y*.006)+.035*Math.cos(y*.031+2*a);
- const [x,z]=spine(key,y);
- return [x+r*relief*Math.sin(a),y,z+r*relief*Math.cos(a)];
+ const r=radius(key,y)*reliefAt(key,a,y),[x,z]=spine(key,y);
+ return [x+r*Math.sin(a),y,z+r*Math.cos(a)];
 }
 export function massif(key){
- const peak=key==='peak',N=112,H=56,verts=[],colors=[],indices=[],uvs=[];
+ const peak=key==='peak',N=112,H=72,verts=[],colors=[],indices=[],uvs=[];
+ const color=x=>new T.Color(x);
+ const slate=color(0x506071),warm=color(0x857768),pine=color(0x4f6754),ice=color(0x81a6c3),snow=color(0xf3f8ff);
+ const basalt=color(0x1e555a),blue=color(0x287e85),sand=color(0x9aaa8a),rose=color(0x906574);
  for(let j=0;j<=H;j++){
   for(let k=0;k<N;k++){
    const a=k/N*Math.PI*2,y=-42+(peak?1618:1566)*j/H;
    const p=surface(key,a,y);
    if(peak&&j===H){const [x,z]=spine(key,y);p[0]=x;p[2]=z;}
    verts.push(...p);uvs.push(k/N*14,y/150);
-   const seam=Math.sin(7*a+y*.001)+.45*Math.sin(17*a+.015*y),light=.93+.11*seam;
+   const strata=Math.sin(y*.075+8*Math.cos(a)+3*Math.sin(a*4));
+   const noise=Math.sin(a*13+y*.018)*Math.sin(a*19-y*.026);
    let c;
    if(peak){
-    const snowline=975+135*seam+70*Math.sin(27*a);
-    c=new T.Color(y>snowline?0xe5f5ff:y>snowline-68?0x95afc9:y>490?0x53627a:y>260?0x687875:0x496651);
-   }else c=new T.Color([0x222383,0x5e1d9b,0x007eb1,0x00d0a4][Math.max(0,Math.min(3,Math.floor((y+110*seam)/415)))]);
-   c.multiplyScalar(light);colors.push(c.r,c.g,c.b);
+    const chute=Math.pow(.5+.5*Math.cos(a-3.4+y*.00018),13);
+    const snowline=1000+160*Math.sin(a-1.1)+74*Math.sin(a*6+y*.002);
+    c=slate.clone().lerp(warm,.29+.20*strata+.12*noise)
+     .lerp(pine,(1-smooth(110,490,y))*(.52+.19*Math.cos(a*4)))
+     .lerp(ice,chute*smooth(390,780,y)*.68)
+     .lerp(snow,smooth(snowline-50,snowline+145,y));
+   }else{
+    const biolife=.50+.25*Math.cos(3*a-y*.004)+.20*Math.sin(11*a+y*.016);
+    c=basalt.clone().lerp(blue,smooth(120,1530,y)*.84)
+     .lerp(sand,smooth(.60,.96,biolife)*.54)
+     .lerp(rose,smooth(.17,.48,noise)*(.17+.22*smooth(220,1400,y)));
+   }
+   c.multiplyScalar(.93+.075*strata+.065*noise);colors.push(c.r,c.g,c.b);
    if(j){
     const i=j*N+k,n=j*N+(k+1)%N;
-    indices.push(i-N,n-N,i,i,n-N,n);
+    if((k+j)%2)indices.push(i-N,n-N,n,i-N,n,i);
+    else indices.push(i-N,n-N,i,i,n-N,n);
    }
   }
  }
@@ -111,7 +142,7 @@ export function massif(key){
  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uvs,2));
  geo.setIndex(indices);geo.computeVertexNormals();
  const body=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,roughness:.94,side:T.DoubleSide}));
- body.name=peak?'Alpine massif':'Coral reef shelf';return body;
+ body.name=peak?'Alpine massif':'Fluted reef escarpment';return body;
 }
 export function mapDistance(key,aspect){
  return key==='tree'?Math.max(2670,1010/aspect):Math.max(3240, (key==='peak'?3820:3280)/aspect);
