@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {campaigns} from '../dist/campaign-data.mjs';
-import {Machine} from '../dist/drive.mjs';
-import {PLINTH} from '../dist/drop.mjs';
-import {autoPlay} from '../dist/autoplay.mjs';
-import {dropScene} from '../dist/drop-scene.mjs';
-import {Group} from '../dist/vendor/three.module.min.js';
+import {campaigns} from '../src/campaign-data.mjs';
+import {Machine} from '../src/drive.mjs';
+import {PLINTH} from '../src/drop.ts';
+import {autoPlay} from '../src/autoplay.mjs';
+import {dropScene} from '../src/drop-scene.mjs';
+import {Group} from 'three';
 
 for(const [key,c] of Object.entries(campaigns)){
  test(key+' falls reach the plinth, scale with height and resume at the level boundary',()=>{

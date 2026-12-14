@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Breakfast Works</title><meta name="description" content="One marble, one diner machine. A touch-friendly timing game."><style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 10%,#274d4e,#122c33 60%,#0b1d26);color:#fff3d0;font-family:system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}main{width:min(100%,480px);padding:12px 16px;text-align:center}header{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px}small{font-weight:800;letter-spacing:.17em;color:#76d9c4}h1{font:italic 800 clamp(27px,7vw,39px)/1 Georgia,serif;margin:3px 0;color:#ffdd93}.score{text-align:right;font-weight:900;font-variant-numeric:tabular-nums;white-space:nowrap}svg#machine{display:block;width:100%;height:auto;max-height:60svh;margin:6px auto;touch-action:none;user-select:none}.hint{min-height:3.4em;margin:0 auto 7px;max-width:365px;font-size:15px;line-height:1.45;color:#e2efe6}.controls{display:flex;gap:8px}button{border:0;cursor:pointer;font:inherit;font-weight:850;min-height:52px;border-radius:13px;touch-action:none;user-select:none;-webkit-user-select:none}button:focus-visible{outline:3px solid white;outline-offset:3px}#action{flex:1;background:#ffc56e;color:#2e231d;box-shadow:inset 0 -4px #d38141;letter-spacing:.08em}#action:active,#action.held{background:#ffe6aa;box-shadow:inset 0 3px #dc914a}#reset{background:#28444b;color:#fff3d0;padding:0 14px}.keys{font-size:12px;color:#afc9c1;margin:8px 0 0}.rail{fill:none;stroke:#8e462f;stroke-width:19;stroke-linecap:round}.inlay{fill:none;stroke:#ffd48a;stroke-width:9;stroke-linecap:round}.pin{fill:#fff0ba;stroke:#9b592e;stroke-width:2}.part{fill:#392d29;font:bold 12px system-ui;letter-spacing:1px}.badge{font:900 12px system-ui;text-anchor:middle;dominant-baseline:middle}.screw{fill:#e79056;stroke:#893f36;stroke-width:2}
+
+main.with-3d{width:min(100%,575px)} .with-3d #machine{display:none}
+#orbit{display:none;position:relative;margin:5px -6px 6px;isolation:isolate}
+.with-3d #orbit:not([hidden]){display:block}
+#toy{width:100%;height:clamp(280px,65svh,665px);display:block;touch-action:none;cursor:grab;border-radius:16px;outline-offset:-3px}
+#toy:active{cursor:grabbing}
+#toy:focus-visible{outline:2px solid #a4ebc4}
+.view-tools{display:flex;gap:5px;position:absolute;right:8px;top:8px}
+.view-tools button{min-height:37px;padding:0 9px;border:1px solid #537472;background:#17353ecc;color:#e2f5e9;font-size:12px;border-radius:8px}
+.orbit-tip{position:absolute;bottom:4px;left:0;right:0;text-align:center;color:#bed5cd;font-size:12px;pointer-events:none}
+#fallback{font-size:13px;color:#f2d0a3}
+@media(max-height:640px){#toy{height:max(245px,60svh)}}
+</style><main><header><div><small>DINER ARCADE · 01</small><h1>Breakfast Works</h1></div><div class="score"><span id="clock">0.0 s</span><br><small id="best">BEST —</small></div></header>
+<div id="orbit"><canvas id="toy" tabindex="0" aria-label="3D diner machine. Drag or use the arrow keys to look around."></canvas><div class="view-tools"><button type="button" id="front">Front view</button><button type="button" id="back">Back view</button></div><div class="orbit-tip">Drag to orbit · Scroll to zoom</div></div><p id="fallback" hidden>3D isn’t available in this browser. You can still play the flat version below.</p><svg id="machine" viewBox="0 0 400 505" aria-label="Marble machine with a spatula, waffle wheel, toaster lift, and coffee spiral">
+<defs>
+<linearGradient id="case" x2="0" y2="1"><stop stop-color="#ffc578"/><stop offset="1" stop-color="#da7350"/></linearGradient>
+<linearGradient id="panel" x2="0" y2="1"><stop stop-color="#fde3a6"/><stop offset="1" stop-color="#dfab69"/></linearGradient>
+<linearGradient id="cup" x2="0" y2="1"><stop stop-color="#79ded0"/><stop offset="1" stop-color="#288981"/></linearGradient>
+<radialGradient id="ball" cx=".32" cy=".25" r=".7"><stop stop-color="#fff"/><stop offset=".22" stop-color="#d3fff6"/><stop offset=".64" stop-color="#47c5c6"/><stop offset="1" stop-color="#146e83"/></radialGradient>
+<pattern id="checks" width="22" height="22" patternUnits="userSpaceOnUse"><path fill="#c26953" opacity=".22" d="M0 0h11v11H0zm11 11h11v11H11z"/></pattern>
+<pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#a24c3f" opacity=".18"/></pattern>
+</defs>
+<ellipse cx="201" cy="484" rx="170" ry="16" fill="#081a20" opacity=".8"/>
+<rect x="30" y="38" width="340" height="442" rx="34" fill="#863f39"/>
+<rect x="25" y="22" width="350" height="444" rx="34" fill="url(#case)" stroke="#f7aa65" stroke-width="3"/>
+<rect x="42" y="43" width="316" height="386" rx="23" fill="url(#panel)" stroke="#9d523b" stroke-width="4"/>
+<rect x="45" y="45" width="310" height="382" rx="21" fill="url(#dots)"/>
+<rect x="43" y="430" width="314" height="24" rx="8" fill="url(#checks)"/>
+<g class="screw"><circle cx="41" cy="39" r="5"/><circle cx="359" cy="39" r="5"/><circle cx="41" cy="449" r="5"/><circle cx="359" cy="449" r="5"/></g>
+<g><path class="rail" d="M66 133 Q108 143 138 180 L149 190"/><path class="inlay" d="M66 131 Q108 141 138 178 L149 188"/><ellipse cx="64" cy="126" rx="17" ry="8" fill="#ffba64" stroke="#98553e" stroke-width="3"/>
+<text class="part" x="58" y="105">DROP</text></g>
+<g id="spatula"><path d="M144 196l-27 36" stroke="#8e4341" stroke-width="8" stroke-linecap="round"/><rect x="138" y="186" width="45" height="12" rx="5" fill="url(#cup)" stroke="#205d5c" stroke-width="3"/><path d="M147 190h25" stroke="#c3f0d6" stroke-width="2"/></g><circle class="pin" cx="148" cy="194" r="5"/>
+<g><circle cx="220" cy="183" r="56" fill="#995331" opacity=".36"/><g id="wheel"><circle cx="220" cy="178" r="53" fill="#c6773e" stroke="#9c5032" stroke-width="5"/><circle cx="220" cy="178" r="46" fill="#ffcb73" stroke="#e99a50" stroke-width="3"/>
+<path d="M178 178h84m-42-42v84m-31-73 62 62m0-62-62 62" stroke="#ba6538" stroke-width="8"/><path d="M178 176h84m-42-42v84m-31-73 62 62m0-62-62 62" stroke="#ffe2a0" stroke-width="3"/>
+<circle cx="176" cy="178" r="12" fill="#204d50" stroke="#7adcbd" stroke-width="4"/><circle class="pin" cx="220" cy="178" r="8"/></g></g>
+<path class="rail" d="M277 181 Q303 210 303 265"/><path class="inlay" d="M277 179 Q303 208 303 263"/>
+<g><rect x="278" y="252" width="55" height="140" rx="10" fill="#87503d"/><rect x="285" y="260" width="42" height="125" rx="7" fill="#51473a"/><path d="M306 267v110" stroke="#f3c58a" stroke-width="2" stroke-dasharray="4 5"/><rect x="279" y="310" width="54" height="24" rx="4" fill="#e3f2ab" opacity=".42"/><path d="M331 314h11m-11 15h11" stroke="#145957" stroke-width="3"/>
+<g id="lift"><g transform="translate(0 24)"><path d="M282 376v-17q2-15 14-15h18q15 1 16 13v19z" fill="#d48d50" stroke="#783d34" stroke-width="3"/><path d="M289 371v-13q0-8 9-8h14q10 0 10 8v13z" fill="#ffe2a4"/><rect x="278" y="373" width="56" height="10" rx="4" fill="url(#cup)" stroke="#215f61" stroke-width="2"/></g></g></g>
+<path class="rail" d="M280 325 Q257 340 230 341 Q202 343 184 357"/><path class="inlay" d="M280 323 Q257 338 230 339 Q202 341 184 355"/>
+<path d="M159 371h-12c-14 0-14 24 2 24h21" stroke="#347b75" stroke-width="8" fill="none"/><path d="M156 359h84l-7 45q-3 13-20 13h-34q-16-1-18-14z" fill="url(#cup)" stroke="#25635c" stroke-width="3"/><ellipse cx="198" cy="360" rx="42" ry="12" fill="#503633" stroke="#a2edce" stroke-width="5"/><path d="M186 355c-25 2-22 14 11 15s36 7 7 12-43 11-3 16" fill="none" stroke="#b5f0d7" stroke-width="3" opacity=".68"/><path d="M181 415h36" stroke="#174f52" stroke-width="5" stroke-linecap="round"/>
+<g id="bell"><path d="M79 371q0-17 14-17t14 17l5 6H74z" fill="#ffd86f" stroke="#92582d" stroke-width="3"/><circle cx="93" cy="351" r="4" fill="#ffde7e"/><circle cx="93" cy="380" r="4" fill="#a55a34"/></g>
+<text class="part" x="68" y="405">SERVICE</text>
+<g id="markers"><circle cx="143" cy="253" r="12" fill="#31595a"/><circle cx="220" cy="255" r="12" fill="#31595a"/><circle cx="307" cy="405" r="12" fill="#31595a"/><text class="badge" x="143" y="253" fill="#fff1bb">1</text><text class="badge" x="220" y="255" fill="#fff1bb">2</text><text class="badge" x="307" y="405" fill="#fff1bb">3</text></g>
+<text class="part" x="74" y="281">FLIP</text><text class="part" x="202" y="281">TURN</text><text class="part" x="279" y="235">LIFT</text>
+<g id="marble"><ellipse cy="6" rx="10" ry="4" fill="#172d2d" opacity=".3"/><circle r="9" fill="url(#ball)" stroke="#24666d" stroke-width="1"/><circle cx="-3" cy="-3" r="2" fill="#fff"/></g>
+<g id="cue" visibility="hidden"><circle id="cueRing" r="13" fill="none" stroke="#bafbd0" stroke-width="2" stroke-dasharray="4 3"/></g>
+</svg>
+<div class="hint" id="hint" role="status" aria-live="polite"></div><div class="controls"><button id="action" type="button"></button><button id="reset" type="button" aria-label="Restart run">Restart</button></div><p class="keys">Space or hold the button · R to restart</p></main>
+<script type="module" src="game.js"></script><script type="module" src="toy.js"></script></html>

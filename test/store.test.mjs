@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
-import {createStore,nativeBridge,isFreeLevel,PRODUCT_ID,FREE_LEVELS_PER_BIOME} from '../dist/store.mjs';
-import {campaigns} from '../dist/campaign-data.mjs';
-import {loadSettings,saveSettings,haptic,DEFAULTS} from '../dist/settings.mjs';
+import {createStore,nativeBridge,isFreeLevel,PRODUCT_ID,FREE_LEVELS_PER_BIOME} from '../src/store.ts';
+import {campaigns} from '../src/campaign-data.mjs';
+import {loadSettings,saveSettings,haptic,DEFAULTS} from '../src/settings.mjs';
 
 // Test-only fake of the native WilderStore plugin. Never shipped in dist/.
 function fakePlugin(o={}){
@@ -102,12 +102,12 @@ test('pending purchase that completes later unlocks via store event; refund relo
 });
 
 test('ownership is never read from localStorage',()=>{
- const src=readFileSync(new URL('../dist/store.mjs',import.meta.url),'utf8');
+ const src=readFileSync(new URL('../src/store.ts',import.meta.url),'utf8');
  assert.ok(!/localStorage/.test(src.replace(/\/\/.*$/gm,'')));
 });
 
 test('no store mocks ship in the web build',()=>{
- const dir=new URL('../dist/',import.meta.url);
+ const dir=new URL('../src/',import.meta.url);
  for(const f of readdirSync(dir).filter(f=>/\.(mjs|js|html)$/.test(f))){
   const src=readFileSync(new URL(f,dir),'utf8');
   assert.ok(!/fakePlugin|mockStore|isNativePlatform:\s*\(\)\s*=>\s*true/.test(src),f+' contains a store mock');

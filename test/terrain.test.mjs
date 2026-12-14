@@ -1,9 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../dist/vendor/three.module.min.js';
-import {campaigns,STEP,BASE} from '../dist/campaign-data.mjs';
-import {buildBiome} from '../dist/campaign-scene.mjs';
-import {mapDistance,trackingPoint,bearing,ground} from '../dist/terrain.mjs';
+import * as T from 'three';
+import {campaigns,STEP,BASE} from '../src/campaign-data.mjs';
+import {buildBiome} from '../src/campaign-scene.mjs';
+import {mapDistance,trackingPoint,bearing,ground} from '../src/terrain.ts';
 for(const [key,c] of Object.entries(campaigns)){
  test(key+' has ground below every side of the base and continuous upward landings',()=>{
   const floor=ground(key);

@@ -21,4 +21,3 @@
 #-renamesourcefileattribute SourceFile
 
 # Capacitor finds plugins by reflection.
--keep class com.wilderroll.game.WilderStorePlugin { *; }

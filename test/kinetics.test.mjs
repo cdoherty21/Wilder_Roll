@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../dist/vendor/three.module.min.js';
-import {campaigns} from '../dist/campaign-data.mjs';
-import {Machine} from '../dist/drive.mjs';
-import {autoPlay} from '../dist/autoplay.mjs';
-import {bearing} from '../dist/terrain.mjs';
-import {frameDistance} from '../dist/framing.mjs';
-import {buildShowcase,updateShowcase} from '../dist/showcase-scene.mjs';
-import {works,mechanism,route} from '../dist/kinetics.mjs';
+import * as T from 'three';
+import {campaigns} from '../src/campaign-data.mjs';
+import {Machine} from '../src/drive.mjs';
+import {autoPlay} from '../src/autoplay.mjs';
+import {bearing} from '../src/terrain.ts';
+import {frameDistance} from '../src/framing.ts';
+import {buildShowcase,updateShowcase} from '../src/showcase-scene.mjs';
+import {works,mechanism,route} from '../src/kinetics.mjs';
 for(const c of Object.values(campaigns))for(const s of c.stages){
  const r=new Machine(s);
  if(!works[r.showType])continue;

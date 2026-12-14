@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {play,MATERIAL} from '../dist/sound.mjs';
+import {play,MATERIAL} from '../src/sound.mjs';
 
 // Minimal stand-in for Web Audio that records the nodes each sound builds.
 function fakeAudio(){

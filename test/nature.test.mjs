@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import {Run,levels} from '../dist/trail.mjs';
+import {Run,levels} from '../src/trail.mjs';
 const until=(r,cond)=>{for(let i=0;i<2000&&!cond();i++)r.tick(.01);assert.ok(cond(),'state did not resolve');};
 for(const [name, level] of Object.entries(levels)){
  test(name+' wins through all three mechanisms',()=>{
@@ -40,7 +40,7 @@ for(const [name,level] of Object.entries(levels)){
  });
 }
 
-import {climb} from '../dist/trail.mjs';
+import {climb} from '../src/trail.mjs';
 for(const key of Object.keys(levels)){
  test(key+' climbs continuously from base to summit',()=>{
   let end;

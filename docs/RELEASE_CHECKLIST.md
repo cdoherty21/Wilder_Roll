@@ -1,10 +1,10 @@
 # Wilder Roll release checklist (Windows-first)
 
-One shared game in `dist/` ships three ways:
+One shared source tree in `src/` generates `dist/` for all three builds:
 
 | Build | How it runs | Levels |
 |---|---|---|
-| Browser playtest | `py -m http.server 8000 --directory dist`, open http://localhost:8000 | All 30, no store, no credentials |
+| Browser playtest | `npm ci`, then `npm run dev`, open http://localhost:8000 | All 30, no store, no credentials |
 | Android (Google Play) | Capacitor wraps the same `dist/` files, bundled in the APK/AAB (works offline) | Levels 1–3 of each biome free (9). The other 21 need the one-time "Unlock Full Game" |
 | iOS (App Store) | Same as Android; Xcode project in `ios/App` (Swift Package Manager, no CocoaPods) | Same as Android |
 
@@ -33,10 +33,10 @@ Requirements checked against official docs on 2026-12-13:
 - [x] Unit tests (`npm test`) cover: 30 levels / 3 biomes; 9 free and 21 locked on mobile; all levels in the browser; localized price; verified purchase unlocks; pending, cancelled, failed, unverified and wrong-product purchases never unlock; restore; reinstall refresh; offline errors stay locked; a pending purchase completing later; no store mocks inside `dist/`; ownership never read from localStorage; settings persistence.
 - [x] Mobile paywall UI, tested in a desktop browser with a test-only fake store (`test/browser/paywall.cjs`). Checked: lock badges, localized price button, Restore purchases, "Try another biome", unlocking after purchase, pause and settings.
 - [x] `android/`: Gradle `assembleDebug` builds `app-debug.apk`, and `bundleRelease` builds an **unsigned** `app-release.aab`. The APK manifest shows targetSdk 37, the `com.android.vending.BILLING` permission, and the game files bundled inside the app.
-- [x] The Play Billing plugin (`WilderStorePlugin.java`) compiles against Billing 9.2.1 with no deprecation warnings.
+- [ ] Rebuild the relocated Play Billing 9.2.1 plugin. The pre-extraction plugin compiled; the new library is registered by Capacitor sync, but needs a native compile before release.
 - [x] Showcase levels (Redwood 3, Ocean 3, Alpine 1) play in the browser to a finish, with keyboard input, in every variant: safe and risky root-bridge crossings, a missed flick, both reef shelves, a successful and a failed ice-bridge crossing, and the secret hollow route (clue found by orbiting, route chosen with H, Heartwood finish still unlocked and equippable after a reload) (`test/browser/showcase.cjs`).
 - [x] Full Biome Run, Watch the Climb and the signature finishes in the browser (`test/browser/climb.cjs`); see the PR notes for what each check covered. Unit tests cover the 10-clear unlock, old saves, free vs paid access, continuous handoffs, clean vs assisted records, exact input replay, and the cinematic not changing storage.
-- [ ] After `npx cap sync`, rebuild the APK so the new files are bundled (the APK built for the store prep predates the showcases).
+- [ ] After `npm run cap:sync`, rebuild the APK so the new files are bundled (the APK built for the store prep predates the showcases).
 
 ### Needs a Windows PC with Android Studio, or an Android device (not verifiable in the container: no emulator/KVM)
 - [ ] Install the debug APK on a phone or emulator and play levels 1–3 of each biome. Check that levels 4–10 show the paywall, that pause/resume works after switching apps, and that the game plays in airplane mode.
@@ -56,7 +56,7 @@ Requirements checked against official docs on 2026-12-13:
 - [ ] Frame rate on a mid-range Android phone and an iPhone with the diorama worlds (`dist/diorama.mjs`: instanced cliffs, pines, corals and kelp, plus glow sprites and point lights). Only checked in software-rendered headless Chromium, which is slow anyway, so real-device performance is unknown. If it struggles, lower the counts in `diorama.mjs` first.
 
 ### Needs a Mac
-- [ ] Build, sign, archive and upload the iOS app. **iOS has not been built yet.** The Swift code (`ios/App/App/WilderStorePlugin.swift`, `CapacitorView.swift`) has never been compiled. Nothing about iOS should be called launch-ready until it has been built in Xcode and tested on an iPhone.
+- [ ] Build, sign, archive and upload the iOS app. **iOS has not been built yet.** The Swift code (`packages/capacitor-store/ios/Sources/WilderStorePlugin/WilderStorePlugin.swift`, `CapacitorView.swift`) has never been compiled. Nothing about iOS should be called launch-ready until it has been built in Xcode and tested on an iPhone.
 
 ---
 

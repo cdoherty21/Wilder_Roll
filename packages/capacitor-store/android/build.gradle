@@ -1,0 +1,26 @@
+// Library included by Capacitor sync. Keep the Play billing dependency out of the app module.
+apply plugin: 'com.android.library'
+
+def playPublicKey = (project.findProperty('wilderPlayPublicKey') ?: System.getenv('WILDER_PLAY_PUBLIC_KEY') ?: '').toString().trim()
+if (!playPublicKey.matches('[A-Za-z0-9+/=]*')) {
+    throw new GradleException('wilderPlayPublicKey must be a one-line Base64 Play licensing public key')
+}
+android {
+    namespace 'com.wilderroll.store'
+    compileSdk rootProject.ext.compileSdkVersion
+    defaultConfig {
+        minSdk rootProject.ext.minSdkVersion
+        buildConfigField "String", "PLAY_PUBLIC_KEY", "\"${playPublicKey}\""
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+    buildFeatures { buildConfig = true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+}
+
+dependencies {
+    implementation project(':capacitor-android')
+    implementation 'com.android.billingclient:billing:9.2.1'
+}

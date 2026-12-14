@@ -1,8 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {campaigns} from '../dist/campaign-data.mjs';
-import {Machine} from '../dist/drive.mjs';
-import {createShowcase,showcaseType,windAt,loadCosmetics,saveCosmetics,awardCosmetic,COSMETICS,frameFor} from '../dist/showcase.mjs';
+import {campaigns} from '../src/campaign-data.mjs';
+import {Machine} from '../src/drive.mjs';
+import {createShowcase,showcaseType,windAt,loadCosmetics,saveCosmetics,awardCosmetic,COSMETICS,frameFor} from '../src/showcase.mjs';
 import {play} from './helpers/showbot.mjs';
 
 const dt=1/60;

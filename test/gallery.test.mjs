@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../dist/vendor/three.module.min.js';
-import {campaigns} from '../dist/campaign-data.mjs';
-import {autoPlay} from '../dist/autoplay.mjs';
-import {Machine} from '../dist/drive.mjs';
-import {sectionDepth,cradleView} from '../dist/passage.mjs';
-import {chamber} from '../dist/gallery-scene.mjs';
-import {spine,bearing} from '../dist/terrain.mjs';
+import * as T from 'three';
+import {campaigns} from '../src/campaign-data.mjs';
+import {autoPlay} from '../src/autoplay.mjs';
+import {Machine} from '../src/drive.mjs';
+import {sectionDepth,cradleView} from '../src/passage.mjs';
+import {chamber} from '../src/gallery-scene.mjs';
+import {spine,bearing} from '../src/terrain.ts';
 
 for(const c of Object.values(campaigns)){
  test(c.key+' interior is traversable and keeps the marble in frame',()=>{
@@ -58,7 +58,7 @@ for(const c of Object.values(campaigns)){
  });
 }
 
-import {currents} from '../dist/currents.mjs';
+import {currents} from '../src/currents.mjs';
 test('ambient flocks move, respond to the clutch and settle under reduced motion',()=>{
  for(const c of Object.values(campaigns)){
   const root=new T.Group(),draw=currents(root,c.key);

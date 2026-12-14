@@ -1,0 +1,94 @@
+/* The level selector is a field guide. Playing gives the entire screen back to the scene. */
+:root{--paper:#fff2cc;--edge:#ffe9bb30}
+body{--bg:#071d1c;--mist:#173d33;--accent:#ffd08a;--dim:#d9e4d5;--ink:#fff8e3;background:radial-gradient(ellipse at 25% 38%,var(--mist),var(--bg) 76%);-webkit-tap-highlight-color:transparent}
+body[data-biome=peak]{--bg:#101932;--mist:#354167;--accent:#ffe1be;--dim:#d4e8ff}
+body[data-biome=reef]{--bg:#041525;--mist:#14485a;--accent:#91f4df;--dim:#c5eee9}
+.app{max-width:1550px;width:100%;padding:0}
+header{position:absolute;left:0;top:0;z-index:6;width:100%;padding:max(20px,env(safe-area-inset-top)) 4vw 12px;pointer-events:none;margin:0}
+header button,.hbtns{pointer-events:auto}
+header h1{font:italic 600 clamp(34px,4vw,60px)/1 Georgia,serif;color:var(--paper);letter-spacing:-.045em;text-shadow:0 2px 18px #0511129c}
+header .kicker{font-size:10px;letter-spacing:.32em;color:var(--accent);margin-bottom:7px}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(345px,36vw,485px);grid-template-areas:"scene menu";gap:0;min-height:100svh}
+#menu{grid-area:menu;position:relative;align-self:center;margin:85px 3.2vw 28px 0;padding:0;background:none;border:0}
+#viewbox{grid-area:scene;position:sticky;top:0}
+#glass{border:0;border-radius:0;background:none}
+#glass canvas{height:100svh;width:100%}
+#glass:after{content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(90deg,transparent 78%,var(--bg)),linear-gradient(180deg,#03172099,transparent 20%,transparent 80%,#071721a8);z-index:1}
+.boardtag{top:auto;bottom:32px;left:4vw;display:grid;gap:3px}
+.boardtag strong{font:italic 24px Georgia;letter-spacing:-.015em}
+.boardfoot{display:none}
+.tabs{gap:8px;margin:0 0 14px}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:80px;font-size:12px;border:1px solid var(--edge);border-radius:16px;background:#111d284d}
+.tabs button[aria-selected=true]{color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent);border-color:var(--accent)}
+.tabs svg{width:38px;height:30px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
+#biomecopy{font:italic 19px/1.3 Georgia,serif;color:var(--ink);margin:16px 0 23px}
+.axis{font-size:10px;font-weight:700;letter-spacing:.19em;margin-bottom:10px}
+#levels{gap:6px;counter-reset:l}
+#levels button{min-height:48px;background:#00131a40;border:1px solid #f4e4bc20;border-radius:10px;font-size:12.5px;font-weight:550;padding:7px;transition:background .2s}
+#levels button:hover{background:#ffeabe11}
+#levels .number{font:italic 16px Georgia;color:var(--accent);text-align:center}
+#levels .chosen{background:var(--accent);color:var(--bg)}
+#levels .chosen :is(.number,small){color:inherit}
+#selection{padding-top:18px;margin-top:18px}
+#previewtitle{font:normal 32px/1.1 Georgia,serif!important;letter-spacing:-.025em;margin:4px 0!important}
+#previewends{font:italic 18px Georgia!important;color:var(--accent)!important;margin:2px 0 15px!important}
+#enter{border-radius:30px;font-size:15px;font-weight:750;min-height:50px;box-shadow:0 8px 25px #010e1530,inset 0 -3px #48230925}
+#climbcard{margin:15px 0 0;padding:14px 0 0;display:grid;gap:3px}
+#climbcard h3{font-size:15px}#climbinfo{font-size:12px!important}
+#legacy{display:none}
+.hbtns button,.playbtns button{border-radius:50%;background:#071a21a6;border:1px solid #fff2cb40;color:var(--paper);backdrop-filter:blur(14px);min-width:44px;min-height:44px}
+#mapbtn{border-radius:30px;font-size:12px;font-weight:600;min-height:42px}
+#skipbtn{border-radius:24px}
+body.play{overflow:hidden;overscroll-behavior:none}
+body.play .app,body.play #layout,body.play #viewbox,body.play #glass,body.play #glass canvas{width:100%;max-width:none;height:100dvh;min-height:0;display:block}
+body.play header{padding:calc(14px + env(safe-area-inset-top)) 4vw 0;align-items:start}
+body.play header h1{font-size:clamp(23px,4vw,38px);max-width:55vw;line-height:1.12}
+body.play header .kicker{font:700 10px system-ui;letter-spacing:.18em;margin-bottom:5px}
+body.play #setbtn,body.play .boardtag,#showhint{display:none}
+body.play #glass:after{background:linear-gradient(180deg,#02121be3,#02121b00 22%,transparent 78%,#03141bed),radial-gradient(ellipse at center,transparent 51%,#05151f33)}
+body.play #mapbtn{position:absolute;left:4vw;bottom:calc(-100dvh + 82px + env(safe-area-inset-bottom));background:#071520aa}
+body.play .playbtns{right:4vw;top:calc(14px + env(safe-area-inset-top));z-index:7}
+body.play #hud{position:absolute;bottom:0;left:0;right:0;z-index:4;padding:0 4vw calc(14px + env(safe-area-inset-bottom));pointer-events:none}
+#hud button{pointer-events:auto}
+#stats{font-size:12px;color:#fff8eb;text-shadow:0 2px 4px #000;align-items:center;justify-content:space-between}
+#runlabels{font-size:14px;font-weight:600}#runclock{font-size:11px}
+#dots{margin:12px 0 0;gap:4px}#dots b{flex:1;max-width:54px;height:3px}
+#routechip{bottom:calc(80px + env(safe-area-inset-bottom));left:auto;right:4vw}
+#field:focus-visible{outline:none}
+@media(max-width:800px){
+ #layout{display:flex;flex-direction:column;min-height:0}
+ #viewbox{position:relative;width:100%}
+ #glass canvas{height:clamp(310px,51svh,640px)}
+ #glass:after{background:linear-gradient(180deg,#041317c7,transparent 20%,transparent 78%,var(--bg) 100%)}
+ .boardtag{bottom:16px}.boardtag strong{font-size:20px}
+ header{padding-top:calc(14px + env(safe-area-inset-top))}
+ header .kicker{font-size:8px}
+ #menu{width:100%;margin:0;padding:4px 4vw calc(16px + env(safe-area-inset-bottom));background:var(--bg)}
+ .tabs button{font-size:11px;min-height:62px;gap:3px;border-radius:13px}
+ .tabs svg{width:31px;height:26px}
+ #biomecopy{display:none}
+ #levels{grid-template-columns:repeat(5,1fr);gap:5px}
+ #levels button{position:relative;display:grid;place-items:center;min-height:43px;padding:0;grid-template-columns:1fr}
+ #levels .number{font:600 15px system-ui}
+ #levels button>span+span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #levels button.cleared:after{content:"";position:absolute;bottom:4px;background:currentColor;width:4px;height:4px;border-radius:50%}
+ #selection{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px;padding-top:12px;margin-top:12px}
+ #selection #previewtitle{font-size:23px!important}
+ #previewends{font-size:15px!important;margin-bottom:0!important}
+ #enter{grid-area:1/2/4/3;align-self:center;width:auto;padding:0 21px}
+ #paywall,#climbcard{grid-column:1/-1}
+ .axis{margin:0 0 6px}
+ body.play #hud{padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+}
+body.play #mapbtn{position:static;margin-top:54px;align-self:start;min-height:34px}
+@media(max-height:510px){body.play #mapbtn{display:none}body.play #hud{padding-bottom:6px}}
+
+/* Holds can begin on the HUD, header or canvas. WebKit handles callouts separately. */
+body.play,body.play *{
+ -webkit-touch-callout:none;
+ -webkit-user-select:none;
+ user-select:none;
+}
+body.play #layout,body.play header{touch-action:none}
+
+body.play #showhint.coupling{display:block}

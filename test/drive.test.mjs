@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {campaigns} from '../dist/campaign-data.mjs';
-import {Machine} from '../dist/drive.mjs';
-import {buildBiome} from '../dist/campaign-scene.mjs';
+import {campaigns} from '../src/campaign-data.mjs';
+import {Machine} from '../src/drive.mjs';
+import {buildBiome} from '../src/campaign-scene.mjs';
 import {play} from './helpers/showbot.mjs';
-import {PerspectiveCamera} from '../dist/vendor/three.module.min.js';
+import {PerspectiveCamera} from 'three';
 global.document={createElement:()=>({getContext:()=>new Proxy({},{get:()=>()=>{}})})};
 const camera=new PerspectiveCamera();
 for(const c of Object.values(campaigns)){
@@ -28,7 +28,7 @@ test('missed catch drops the marble and permits retry',()=>{
  for(let i=0;i<300&&r.mode!=='lost';i++)r.tick(.02);
  assert.equal(r.mode,'lost');r.press();assert.equal(r.mode,'travel');
 });
-import {carrier,launchPath} from '../dist/drive.mjs';
+import {carrier,launchPath} from '../src/drive.mjs';
 test('carriers meet rails, jumps descend and star targets reward clean runs',()=>{
  for(const c of Object.values(campaigns))for(const s of c.stages){
   s.gates.forEach((g,i)=>{
@@ -70,7 +70,7 @@ test('a closed striped gate stops the marble in every biome',()=>{
   assert.equal(r.mode,'fall');assert.match(r.reason,/arch/);
  }
 });
-import {horizon} from '../dist/horizon.mjs';
+import {horizon} from '../src/horizon.mjs';
 test('each panorama covers a full orbit and restores depth for the marble machine',()=>{
  for(const key of Object.keys(campaigns)){
   const draw=horizon(key),eye=new PerspectiveCamera();let cleared=0;

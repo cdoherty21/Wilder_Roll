@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Wilder Roll · Physics Lab</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;background:#13242b;color:#f4edde}body{max-width:64rem;margin:auto;padding:clamp(.85rem,3vw,2rem)}a{color:#95e8d7}h1{font:600 clamp(2rem,7vw,4rem) Georgia;margin:.25em 0}p{max-width:55ch;line-height:1.5}canvas{display:block;width:100%;height:clamp(220px,48vh,500px);border-radius:1rem;background:#203d47}button{font:inherit;min-height:44px;padding:.5rem .9rem;border:1px solid #b7d6d2;border-radius:.5rem;background:#254c54;color:inherit;touch-action:none}button.held{background:#8f522b}nav{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
+</style></head><body>
+<a href="./index.html">Back to Wilder Roll</a><h1>Marble Physics Lab</h1>
+<p>Roll a real rigid-body marble down a short test ramp. Hold Brake or Space to slow it down. This experiment does not change campaign levels, times, or saves.</p>
+<canvas aria-label="Three-dimensional marble on a test ramp"></canvas>
+<nav><button id="start" disabled>Start roll</button><button id="brake" disabled>Hold brake</button><button id="reset" disabled>Reset</button></nav>
+<p id="status" role="status">Loading physics…</p><output id="readout" aria-label="Simulation time"></output>
+<script type="module" src="./physics-lab.mjs"></script></body></html>

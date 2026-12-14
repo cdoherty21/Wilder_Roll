@@ -18,3 +18,7 @@ ios/App/build/
 ios/DerivedData/
 *.apk
 *.aab
+
+# Vite and generated asset outputs
+/dist/
+/src/public/media/
