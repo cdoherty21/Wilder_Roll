@@ -1,4 +1,5 @@
 import {sectionDepth,cradleView} from './passage.mjs';
+import {works} from './kinetics.mjs';
 import {lightScore} from './light.mjs';
 import {frameDistance} from './framing.mjs';
 import {inventions} from './inventions.mjs';
@@ -79,7 +80,8 @@ function boot(){
   if(c&&lastShowState!==c.state){
    lastShowState=c.state;
    if(['basket','landed','hollow','moving','flying'].includes(c.state)){
-    haptic(settings,'light');sfx(key,'tick');
+    haptic(settings,'light');
+    if(works[c.type])sfx(key,'engage',{step:c.step});else sfx(key,'tick');
    }
   }
  }

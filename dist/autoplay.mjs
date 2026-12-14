@@ -1,3 +1,4 @@
+import {pressure,tide,alignment,bridgeAngle} from './kinetics.mjs';
 // The authored "showcase" player: plays any level through the machine's own
 // press/release, making the safe choice at every mechanism. Used by Watch the
 // Climb when there is no recording of the player's own run (and by the tests).
@@ -40,21 +41,22 @@ function perform(r,c){
  if(state==='live'||state==='rest'){
   switch(type){
    case 'auger':press=v<.35;break;
-   case 'bloom':press=x<.87;break;
+   case 'bloom':press=load<.73;break;
    case 'weave':case 'braid':press=step%2===0;break;
    case 'siphon':press=x<.51;break;
    case 'fork':press=r.down?x<.47:true;break;
    case 'concertina':press=x<.82;break;
    case 'samara':press=v<.36&&!r.down;break;
-   case 'orrery':case 'chime':case 'mill':case 'valve':case 'quarry':case 'pecker':case 'tide':case 'shoal':press=phase>.8&&!r.down;break;
+   case 'orrery':press=v>.15;break;
+   case 'chime':case 'mill':case 'valve':case 'quarry':case 'pecker':case 'tide':case 'shoal':press=phase>.8&&!r.down;break;
    case 'funicular':press=x<.92&&v<.69;break;
    case 'glacier':press=x<.69||!r.down;break;
    case 'tether':press=x<.87;break;
-   case 'locks':press=load<.05&&!r.down;break;
+   case 'locks':press=load<.6||alignment(step,c.time)<.7;break;
    case 'kite':press=load+.28*v<.04;break;
-   case 'cornice':press=(r.down?load<.65:load<.15);break;
-   case 'labyrinth':press=x<.82&&v<.46;break;
-   case 'jelly':press=v<.13&&!r.down;break;
+   case 'cornice':press=load<.88||Math.abs(bridgeAngle(step,c.time))>.36;break;
+   case 'labyrinth':press=load<pressure[step]-.05;break;
+   case 'jelly':press=tide(step,c.time)>.74&&!r.down;break;
    case 'manta':press=phase>.5;break;
    case 'vortex':press=x<.8||(!r.down&&phase>.63&&x>.78);break;
    case 'breach':press=load<.68;break;

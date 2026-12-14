@@ -26,6 +26,20 @@ export function play(ctx,material,event,opt={}){
  const at=ctx.currentTime+.005;let out=ctx.destination;
  // Underwater everything goes through a low-pass "muffle".
  if(material==='water'&&opt.under!==false&&event!=='surface'){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.connect(ctx.destination);out=lp;}
+ if(event==='engage'){
+  const pitch=2**((opt.step||0)/12);
+  if(material==='wood'){
+   tone(ctx,out,182*pitch,.053,.15,at,'triangle');
+   hiss(ctx,out,'bandpass',1750,2,.034,.002,.045,at);
+   tone(ctx,out,537*pitch,.025,.32,at+.086);
+  }else if(material==='ice'){
+   tone(ctx,out,226*pitch,.035,.14,at,'triangle',142);
+   for(const f of [1320,1960,2770])tone(ctx,out,f*pitch,.015,.62,at+.035);
+  }else{
+   for(let i=0;i<3;i++)tone(ctx,out,(215+i*90)*pitch,.034,.19,at+.073*i,'sine',560+i*126);
+  }
+  return;
+ }
  if(event==='plunge'){
   hiss(ctx,out,'bandpass',material==='water'?620:1450,.6,.025+.055*opt.power,opt.duration*.89,.24,at);
   tone(ctx,out,550,.025,opt.duration,at,'sine',75);return;

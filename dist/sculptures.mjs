@@ -1,3 +1,5 @@
+import {works} from './kinetics.mjs';
+import {assemble} from './metalwork.mjs';
 import * as T from './vendor/three.module.min.js';
 import {locus,teeth} from './inventions.mjs';
 import {halo} from './artkit.mjs';
@@ -54,7 +56,7 @@ export function sculpture(s){
  }
  // Moving carriage and the two fixed, porcelain-lined docking saddles.
  const car=node([0,0,0]);
- for(const u of [0,1]){
+ for(const u of id==='orrery'?[]:works[id]?[0]:[0,1]){
   const [x,y,z]=at(u),dock=node([x,y-2.4,z]);
   piece('bar',[0,-.8,0],[4.1,1.6,4.1],dark,dock);
   hoop([0,0,0],3.7,gilt,dock).rotation.x=Math.PI/2;
@@ -73,14 +75,10 @@ export function sculpture(s){
   }
   orb([0,0,0],2.35,gilt,parent);
  }
- switch(id){
-  case 'bloom':{
-   rosette(node([0,-4,0]),12,17);rosette(car,8,10);
-   const stem=rod([0,-5,0],at(0),1.6,dark);
-   updates.push(()=>stem.span([0,-5,0],car.position.toArray()));
-   for(let i=0;i<6;i++){const p=at(i/6);leaf(L,[p[0]-2,p[1]-7,p[2]-5],14,5,i*2.4).rotation.z=.42;}
-   pipe(path(-6,-5),1.3,dark);break;
-  }
+ if(works[id]){
+  saddle.visible=rim.visible=false;
+  assemble({id,D,H,L,at,car,node,piece,orb,hoop,rod,pipe,leaf,updates,gilt,lamp,glass});
+ }else switch(id){
   case 'weave':case 'braid':{
    for(let k of [-1,1]){
     const pts=path();for(const p of pts)p[2]*=k;
@@ -94,7 +92,7 @@ export function sculpture(s){
     const [x,y]=at(i/4);rod([x,y-5,-15],[x,y-5,15],.65,bronze);orb([x,y-5,15],1.1);
    }else rosette(car,5,8);break;
   }
-  case 'auger':case 'vortex':case 'labyrinth':{
+  case 'auger':case 'vortex':{
    pipe(path(-1.7),.54,gilt);pipe(path(1.7),.54,ivory);
    if(id==='auger'){
     rod([0,-6,-5],[D,H-6,-5],2.1,dark);
@@ -102,7 +100,7 @@ export function sculpture(s){
      const rotor=node([D*j/6,H*j/6-6,-5]);wheel(rotor,5.6,5);
      updates.push(c=>rotor.rotation.z=c.x*tau*1.5+j*.56);
     }
-   }else if(id==='vortex'){
+   }else{
     const throat=node(at(.94));
     for(let i=0;i<7;i++){
      const a=tau*i/7,blade=leaf(throat,[0,0,0],7,1.6,a,ivory);
@@ -112,11 +110,6 @@ export function sculpture(s){
      const a=j*2.4,n=orb(at(j/26),.7+j%4*.24,j%2?glass:lamp);
      updates.push((c,t)=>{const p=at(j/26),theta=a+t+c.x*4;n.position.set(p[0]+7*Math.sin(theta),p[1]+3*Math.cos(theta),p[2]+8*Math.cos(theta));});
     }
-   }else{
-    const hub=node([D*.38,H*.62,-5]);
-    pipe(Array.from({length:70},(_,i)=>[.32*i*Math.sin(i*.22),.32*i*Math.cos(i*.22),0]),1.55,paint,hub);
-    for(let i=0;i<21;i++)leaf(hub,[0,0,0],7+i*.68,2.5,i*.44,i%2?ivory:paint).rotation.x=.94;
-    updates.push(c=>hub.rotation.z=-c.x*tau);
    }break;
   }
   case 'siphon':{
@@ -158,32 +151,19 @@ export function sculpture(s){
    if(id==='chime')rod([0,12,-3],[D,H+12,-3],.67,gilt);
    break;
   }
-  case 'fork':case 'cornice':{
-   for(let k of [-1,1]){
+  case 'fork':{
+   for(const k of [-1,1]){
     const spine=path();for(const p of spine)p[2]*=k;
-    if(id==='fork')pipe(spine,1.75,k===1?paint:bronze);
-    else for(let j=0;j<=12;j++){
-     const p=spine[Math.floor(j*64/12)],n=piece('crystal',p,[3,1.9,4],k>0?ivory:paint);
-     updates.push(c=>n.position.y=p[1]-c.load*(1+Math.sin(j*2))*2);
-    }
+    pipe(spine,1.75,k===1?paint:bronze);
    }
-   if(id==='fork'){
-    const branch=node(at(.5));piece('box',[0,-2,0],[12,1,5],gilt,branch);
-    updates.push(c=>branch.rotation.x=c.down?.6:0);
-   }break;
+   const branch=node(at(.5));piece('box',[0,-2,0],[12,1,5],gilt,branch);
+   updates.push(c=>branch.rotation.x=c.down?.6:0);break;
   }
-  case 'concertina':case 'locks':{
-   const total=id==='locks'?4:12;
-   for(let j=0;j<total;j++){
-    const p=at(j/total),q=at((j+1)/total);
-    if(id==='concertina'){
-     const bar=rod(p,q,.8,gilt),fold=leaf(L,p,6,4,j%2?.5:-.5,j%2?paint:dark);
-     updates.push(c=>{const h=(1-c.x)*5;bar.span([p[0],p[1]-2-h,p[2]],[q[0],q[1]-2-h,q[2]]);fold.position.y=p[1]-2-h;fold.rotation.z=(j%2?1:-1)*h*.27;});
-    }else{
-     const piston=node(p);piece('crystal',[0,-7,0],[5,7,5],paint,piston);
-     for(const k of [-1,1])rod([p[0]+k*4,p[1]-10,p[2]],[p[0]+k*4,p[1]+3,p[2]],.45,gilt);
-     updates.push(c=>piston.position.y=p[1]+(c.step===j?c.load*-4:0));
-    }
+  case 'concertina':{
+   for(let j=0;j<12;j++){
+    const p=at(j/12),q=at((j+1)/12);
+    const bar=rod(p,q,.8,gilt),fold=leaf(L,p,6,4,j%2?.5:-.5,j%2?paint:dark);
+    updates.push(c=>{const h=(1-c.x)*5;bar.span([p[0],p[1]-2-h,p[2]],[q[0],q[1]-2-h,q[2]]);fold.position.y=p[1]-2-h;fold.rotation.z=(j%2?1:-1)*h*.27;});
    }break;
   }
   case 'samara':case 'kite':case 'manta':{
@@ -202,15 +182,6 @@ export function sculpture(s){
     pipe([[0,-1,0],[-7,-2,0],[-19,1,3]],.54,paint,wing);
     updates.push(c=>wing.rotation.x=c.load*1.8);
    }break;
-  }
-  case 'orrery':{
-   for(let j=0;j<3;j++){
-    const p=at((j+.5)/3),orbit=node(p);orbit.rotation.x=.44+j*.45;
-    hoop([0,0,0],10+j*2,gilt,orbit);orb([10+j*2,0,0],2.6,j===1?ivory:paint,orbit);
-    orb([0,0,0],1.9,lamp,orbit);
-    updates.push(c=>{orbit.rotation.z=(j%2?-1:1)*Math.PI*(1-c.phase);orbit.rotation.y=(1-c.phase)*1.55;});
-   }
-   const star=node(at(1));rosette(star,16,12);break;
   }
   case 'funicular':{
    pipe(path(0,9),.65,bronze);pipe(path(-8,9),.55,gilt);
@@ -243,7 +214,7 @@ export function sculpture(s){
    for(const k of [-1,1])cable([p[0]+k*2,p[1],0]);
    piece('ell',[0,-4,0],[5,2,4],dark,car);break;
   }
-  case 'tide':case 'valve':case 'jelly':case 'breach':{
+  case 'tide':case 'valve':case 'breach':{
    if(id==='tide'){
     rosette(node([0,-3,0]),16,13);
     const [x,y,z]=at(.5),cup=node([x,y-3,z]);
@@ -257,13 +228,6 @@ export function sculpture(s){
      for(let j=-5;j<=5;j++)leaf(shell,[0,0,0],17,2.7,j*.19,j%2?paint:ivory);
      updates.push(c=>shell.rotation.z=k*(.08+c.phase*1.05));
     }
-   }else if(id==='jelly'){
-    const cap=piece('ell',[0,-5,0],[9,5,9],glass,car);
-    for(let j=0;j<10;j++){
-     const a=tau*j/10,n=pipe([[6*Math.cos(a),-5,6*Math.sin(a)],[8*Math.cos(a),-10,6*Math.sin(a)],[5*Math.cos(a),-15-j%4,6*Math.sin(a)]],.36,j%2?lamp:paint,car);
-     updates.push((c,t)=>n.rotation.z=.1*Math.sin(t*3+j));
-    }
-    updates.push(c=>cap.scale.y=4+c.v*3);
    }else{
     for(let j=0;j<8;j++){
      const n=hoop([0,-j,0],3+j*.52,j%2?glass:paint);n.rotation.x=Math.PI/2;
@@ -277,7 +241,7 @@ export function sculpture(s){
  const idle={phase:0,time:0,x:0,step:0,load:0,v:0};
  s.animate=(state,t)=>{
   const c=state||idle;
-  if(!state){idle.phase=.5-.5*Math.cos(t*2.7);idle.time=t;}
+  if(!state){idle.phase=.5-.5*Math.cos(t*2.7);idle.time=t;idle.v=2.15+.55*Math.sin(t);idle.load=.3+.22*Math.sin(1.7*t);}
   const p=at(c.x);
   if(id==='manta'||id==='kite')p[2]+=c.load*D;
   car.position.set(...p);
