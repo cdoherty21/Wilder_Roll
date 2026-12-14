@@ -76,7 +76,11 @@ function boot(){
   const c=run?.showActive&&!cine?run.show:null,e=$('showhint');
   if(cine){e.textContent='';e.className='';return;}
   if(run&&c&&c.retries>missShown){missShown=c.retries;missUntil=t+3.2;haptic(settings,'warning');sfx(c.type,'miss');}
-  e.textContent='';
+  const reason=run&&(run.mode==='fall'||run.mode==='lost')?run.reason:'';
+  const hint=reason||(c?.type==='chain'&&c.state==='aim'?'Hold to aim the fern. Release when the dotted arc reaches your target.':
+   c?.type==='chain'&&c.state==='loaded'?'Tap to tip the basket, or wait for the bridge to settle.':'');
+  if(e.textContent!==hint)e.textContent=hint;
+  e.className=reason?'miss':'';
   if(c&&lastShowState!==c.state){
    lastShowState=c.state;
    if(['basket','landed','hollow','moving','flying'].includes(c.state)){
