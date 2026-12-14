@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import * as T from '../dist/vendor/three.module.min.js';
-import {campaigns} from '../dist/campaign-data.mjs';
-import {Machine} from '../dist/drive.mjs';
-import {autoPlay} from '../dist/autoplay.mjs';
-import {bearing} from '../dist/terrain.mjs';
-import {frameDistance} from '../dist/framing.mjs';
+import * as T from 'three';
+import {campaigns} from '../src/campaign-data.mjs';
+import {Machine} from '../src/drive.mjs';
+import {autoPlay} from '../src/autoplay.mjs';
+import {bearing} from '../src/terrain.ts';
+import {frameDistance} from '../src/framing.ts';
 
 test('all thirty finale paths fit portrait and landscape cameras',()=>{
  const seen=new Set();

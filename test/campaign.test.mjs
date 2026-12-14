@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { campaigns } from '../dist/campaign-data.mjs';
-import { Run } from '../dist/trail.mjs';
+import { campaigns } from '../src/campaign-data.mjs';
+import { Run } from '../src/trail.mjs';
 const advance=(r,p)=>{for(let i=0;i<2000&&!p();i++)r.tick(.01);assert.ok(p());};
 const close=(a,b)=>a.every((x,i)=>Math.abs(x-b[i])<.0001);
 for(const b of Object.values(campaigns)){

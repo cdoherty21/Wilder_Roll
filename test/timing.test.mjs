@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {campaigns} from '../dist/campaign-data.mjs';
-import {Machine} from '../dist/drive.mjs';
-import {autoPlay} from '../dist/autoplay.mjs';
-import {createShowcase} from '../dist/showcase.mjs';
+import {campaigns} from '../src/campaign-data.mjs';
+import {Machine} from '../src/drive.mjs';
+import {autoPlay} from '../src/autoplay.mjs';
+import {createShowcase} from '../src/showcase.mjs';
 
 for(const frames of [6,9,10,11,12])test('input decisions spaced '+frames+' frames apart can clear every stage',()=>{
  for(const c of Object.values(campaigns))for(const stage of c.stages){
@@ -24,15 +24,12 @@ for(const frames of [6,9,10,11,12])test('input decisions spaced '+frames+' frame
  }
 });
 
-test('the mill and tidal bloom each need a second impulse at the transfer',()=>{
- for(const s of [campaigns.peak.stages[3],campaigns.reef.stages[0]]){
-  const c=createShowcase(s);
-  while(c.phase<.8)c.tick(1/60);
-  c.press();
-  for(let i=0;i<240;i++)c.tick(1/60);
-  assert.equal(c.x,.5);assert.equal(c.result,null);c.release();
-  while(c.phase<.8)c.tick(1/60);
-  c.press();for(let i=0;i<100;i++)c.tick(1/60);
-  assert.equal(c.result,'pass');
- }
+for(const stage of [campaigns.peak.stages[3],campaigns.reef.stages[0]])test(stage.name+' needs two charged releases, not taps or a held button',()=>{
+ const c=createShowcase(stage),tick=n=>{for(let i=0;i<n;i++)c.tick(1/60);};
+ c.press();tick(8);c.release();tick(80);assert.equal(c.x,0);
+ c.press();tick(86);c.release();tick(110);assert.equal(c.x,.5);assert.equal(c.result,null);
+ c.press();tick(240);assert.equal(c.result,null);c.release();tick(70);
+ assert.equal(c.x,.5);assert.match(c.notice,/Overflow|Too high/);
+ c.press();tick(c.type==='mill'?107:110);c.release();tick(100);
+ assert.equal(c.result,'pass');assert.deepEqual(c.pos,c.frame.X);
 });

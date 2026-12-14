@@ -1,10 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {campaigns} from '../dist/campaign-data.mjs';
-import {Machine} from '../dist/drive.mjs';
-import {autoPlay} from '../dist/autoplay.mjs';
-import {climbStatus,Climb,loadClimbRecords,recordClimb,CLIMB_KEY,REPLAY_KEY,Recorder,storeReplay,loadReplays,replayMachine,applyInput,createCinematic,STEP,signature} from '../dist/climb.mjs';
-import {isFreeLevel} from '../dist/store.mjs';
+import {campaigns} from '../src/campaign-data.mjs';
+import {Machine} from '../src/drive.mjs';
+import {autoPlay} from '../src/autoplay.mjs';
+import {climbStatus,Climb,loadClimbRecords,recordClimb,CLIMB_KEY,REPLAY_KEY,Recorder,storeReplay,loadReplays,replayMachine,applyInput,createCinematic,STEP,signature} from '../src/climb.mjs';
+import {isFreeLevel} from '../src/store.ts';
 
 const memory=(init={})=>{const m=new Map(Object.entries(init));return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k),m,snapshot:()=>JSON.stringify([...m.entries()].sort())};};
 const biomes=Object.keys(campaigns);
