@@ -143,6 +143,7 @@ function boot(){
  const locked=j=>store.isLocked(j);
  function choose(j,announce=false){
   if(j<0||j>9)return;index=j;const d=getSelected(),cfg=campaigns[key];const y=(d.low+d.high)/2,[x,z]=spine(key,y);
+  biome.focusMap?.(index);
   aura.position.set(x,y,z);aura.scale.setScalar(width(key,y)*1.16);
   $('viewtitle').textContent=cfg.name;
   $('previewnum').textContent='Level '+String(index+1).padStart(2,'0')+' of 10'+(locked(j)?' · Full game':'');

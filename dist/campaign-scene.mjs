@@ -153,29 +153,15 @@ export function buildBiome(key){
    if(i===9){for(let j=0;j<17;j++)rock(polar(j*137.5,rng()*33,hi-9+rng()*9),4+rng()*11,pick(F),env,.56);}
   }
   if(key==='peak'){
-   // Rock spurs follow the same folded surface as the continuous mountain.
-   for(let j=0;j<52;j++){
-    const a=j*2.4+i*.41,y=lo+rng()*STEP,p=surface(key,a,y);
-    const size=10+rng()*Math.min(52,radius(key,y)*.075);
-    const dark=pick(rocks);
-    rock(p,size,dark,env,1.48);
-    if(y>800)rock(add(p,[0,size*.99,0]),size*.85,F[3],env,.62);
-    if(i<4){
-     for(let k=0;k<4;k++){
-      const base=surface(key,a+k*.022,y+k*3);
-      const h=22+rng()*44;
-      rod(base,add(base,[0,h,0]),2.6,1.4,B[2],env);
-      for(let tier=0;tier<3;tier++)sc('cone',add(base,[0,h*(.47+tier*.25),0]),[h*(.32-.06*tier),h*.62,h*(.32-.06*tier)],F[tier%2],env);
-     }
-    }
-   }
-   if(i>=2&&i<=5){
-    const pts=Array.from({length:17},(_,j)=>{
-     const y=lo+STEP*j/16,a=3.4+.12*Math.sin(y*.006);
-     return add(surface(key,a,y),polar(a*180/Math.PI,8,0));
-    });
-    tube(pts,11,sheer(0x7cddff,.79),env,32);
-    tube(pts.map(p=>add(p,[4,0,-8])),2,snow,env,32);
+   // A handful of partly buried spurs, aligned with the same folded face.
+   // Let the underlying rock read as one mountain rather than a pile of balls.
+   for(let j=0;j<15;j++){
+    const a=j*2.4+i*.41,y=lo+rng()*STEP,p=surface(key,a,y),[x,z]=spine(key,y);
+    const size=11+rng()*Math.min(53,radius(key,y)*.068);
+    const inset=[p[0]-(p[0]-x)*.04,y-size*.49,p[2]-(p[2]-z)*.04];
+    const spur=rock(inset,size,y>870?F[2]:B[(j+i)%4],env,1.82);
+    spur.rotation.z=.25*Math.sin(j*2+i);
+    if(y>1010&&j%3===0)rock(add(inset,[0,size*1.2,0]),size*.53,F[3],env,.51);
    }
    if(i===9){
     const [x,z]=spine(key,1576);
@@ -191,11 +177,18 @@ export function buildBiome(key){
     const dye=pick(hues),size=15+rng()*20;
     rock(p,size*1.15,pick(rocks),env,.75);
     if(j%4===0){
-     // Horizontal table corals with pale growing edges.
-     for(let k=0;k<4;k++){
-      const q=add(p,polar(j*77+k*130,size*.65,9+k*7));
-      sc('disc',q,[size,3,size*.85],lip,env);
-      sc('disc',add(q,[0,1,0]),[size*.95,3.6,size*.81],dye,env);
+     // Sea-fan silhouettes splay vertically, perpendicular to the reef face.
+     const bearing=a*180/Math.PI,base=add(p,[0,3,0]),height=size*2.35;
+     const crest=add(base,polar(bearing,size*.29,height*.46));
+     rod(base,crest,3.0,1.9,dye,env,6);
+     for(let k=-4;k<=4;k++){
+      const tip=add(crest,polar(bearing+(k<0?-90:90),Math.abs(k)*size*.24,height*(.58-.043*Math.abs(k))));
+      const node=add(crest,polar(bearing+(k<0?-90:90),Math.abs(k)*size*.115,height*.27));
+      rod(crest,node,1.6,1.05,dye,env,6);rod(node,tip,1.05,.42,dye,env,6);
+      for(const dir of [-1,1]){
+       const prong=add(node,polar(bearing+dir*90,size*.17,height*.23));
+       rod(node,prong,.68,.27,lip,env,5);
+      }
      }
     }else if(j%4===1){
      for(let k=0;k<6;k++){
@@ -470,8 +463,12 @@ export function buildBiome(key){
   });
   const out={route,base,marble,gates,shutters,show};stageRoutes.set(s.id,out);return out;
  }
+ // On the mountain and reef, only the selected route gets an outline.
+ // The overview pins still locate all ten stages. Full runs render their
+ // current and next tracks through routeFor/reveal, independent of the map.
+ function focusMap(index){if(key!=='tree')outlines.forEach((o,i)=>o.visible=i===index);}
  function activate(s){
-  overview.visible=!s;outlines.forEach((o,i)=>o.visible=!s||i!==s.index);
+  overview.visible=!s;outlines.forEach((o,i)=>o.visible=key==='tree'?(!s||i!==s.index):(!s&&i===0));
   for(let i=0;i<stages.length;i++)stages[i].visible=true;
   for(const r of stageRoutes.values())r.route.visible=false;
   if(s){const r=routeFor(s);r.route.visible=true;r.marble.visible=true;return r;}
@@ -535,5 +532,5 @@ export function buildBiome(key){
    if(pivot.userData.clam)pivot.userData.clam.rotation.x=run.down?1.3:.18;
   });
  }
- return {S,activate,update,reveal};
+ return {S,activate,update,reveal,focusMap};
 }
