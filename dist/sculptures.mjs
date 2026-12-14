@@ -225,6 +225,10 @@ export function sculpture(s){
     const a=tau*i/12;piece('box',[Math.cos(a)*D*.47,Math.sin(a)*D*.47,0],[6,2,7],paint,drum).rotation.z=a;
    }
    const scoop=node(at(0));piece('box',[-3,-2,0],[8,1,6],gilt,scoop);
+   const lift=node(at(.5));
+   piece('box',[0,-3,0],[10,1,7],paint,lift);
+   for(const k of [-1,1])rod([0,-3,k*3],[0,-16,k*3],.55,gilt,lift);
+   updates.push(c=>lift.rotation.z=(1-c.phase)*1.16);
    updates.push(c=>{drum.rotation.z=-c.time*tau/2.35;scoop.rotation.z=-1.25*(1-c.phase);});pipe(path(-1),.6,gilt);break;
   }
   case 'glacier':{
@@ -242,6 +246,9 @@ export function sculpture(s){
   case 'tide':case 'valve':case 'jelly':case 'breach':{
    if(id==='tide'){
     rosette(node([0,-3,0]),16,13);
+    const [x,y,z]=at(.5),cup=node([x,y-3,z]);
+    rosette(cup,9,9);
+    updates.push(c=>cup.position.y=y-3-9*(1-c.phase));
     for(let i=0;i<4;i++){const n=hoop([0,0,0],5+i,paint);n.rotation.x=Math.PI/2;updates.push(c=>n.position.y=c.phase*10-i*3);}
     pipe(path(-3),1,glass);
    }else if(id==='valve'){

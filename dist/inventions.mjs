@@ -14,7 +14,7 @@ export const inventions={
  'reef-8':['vortex','Blue vortex'],'reef-9':['shoal','School of light'],'reef-10':['breach','Spindrift']
 };
 const TAU=2*Math.PI,clip=x=>Math.max(0,Math.min(1,x));
-export const teeth={weave:4,pecker:5,quarry:3,locks:4,chime:5,braid:5,shoal:6,orrery:3};
+export const teeth={weave:4,pecker:5,quarry:3,locks:4,chime:5,braid:5,shoal:6,orrery:3,mill:2,tide:2};
 export function locus({D,H},type,x){
  const b=Math.sin(Math.PI*x),a=TAU*x;
  let u=x,v=x,z=0;
@@ -70,10 +70,10 @@ export function invention(frame,type){
    case 'orrery':if(c.phase>.78)stride(1.06);break;
    case 'jelly':c.v+=.5;break;
    case 'samara':c.v+=.26;break;
-   case 'mill':if(c.phase>.7)fly();break;
-   case 'tide':if(c.phase>.61)fly();break;
+   case 'mill':if(c.phase>.7)stride(1.05);break;
+   case 'tide':if(c.phase>.61)stride(.94);break;
    case 'valve':if(c.phase>.77)fly();else miss();break;
-   case 'fork':if(c.x>.4&&c.x<.6)fly();break;
+   case 'fork':if(c.x>.35&&c.x<.655)fly();break;
    case 'vortex':if(c.x>.78&&c.phase>.6)fly();break;
    case 'glacier':if(c.state==='live'&&c.x>.64)fly();break;
   }
@@ -88,7 +88,7 @@ export function invention(frame,type){
    case 'concertina':if(c.x>.76)fly();break;
    case 'breach':if(c.load>.53&&c.load<.86)fly();else if(c.load>=.86)miss();break;
    case 'funicular':if(c.x>.91)fly();break;
-   case 'labyrinth':if(c.x>.84)fly();break;
+   case 'labyrinth':if(c.x>.78)fly();break;
   }
  };
  c.tick=dt=>{
@@ -121,7 +121,7 @@ export function invention(frame,type){
     case 'locks':c.load=clip(c.load-dt*(on?0:2));break;
     case 'kite':c.x+=dt*.27;c.v+=dt*((on?1.1:-.94)-c.v*2);c.load+=c.v*dt;if(Math.abs(c.load)>.29)miss();break;
     case 'cornice':c.x+=dt*(on?.56:0);c.load=clip(c.load+dt*(on?.83:-1.6));if(c.load>.88)miss();break;
-    case 'labyrinth':c.v+=dt*(on?.43:-.7);c.x+=dt*c.v;if(c.v>.69||c.x>.97)miss();break;
+    case 'labyrinth':c.v+=dt*(on?.43:-.7);c.x+=dt*c.v;if(c.v>.74||c.x>.985)miss();else if(!on&&c.x>.8&&c.v>0)fly();break;
     case 'jelly':c.v-=dt*.52;c.x+=dt*c.v;if(c.v>.92)miss();break;
     case 'manta':c.x+=dt*.29;c.load+=dt*((on?1:0)-c.phase);if(Math.abs(c.load)>.44)miss();break;
     case 'vortex':c.x+=dt*(on?.39:-.05);if(c.x>.99)miss();break;

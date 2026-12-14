@@ -71,12 +71,12 @@ export function ground(key){
 export function radius(key,y){
  const t=Math.max(0,Math.min(1,y/1570));
  if(key==='peak')return 1150*Math.pow(1-t,1.16)+8;
- return 120+720*(1-t)+42*Math.cos(t*19)+24*Math.cos(t*39);
+ return 440+84*Math.cos(t*4*Math.PI)+42*Math.sin(t*7*Math.PI)+92*Math.exp(-t*12);
 }
 export function surface(key,a,y){
  const r=radius(key,y);
  const relief=key==='peak'?.84+.085*Math.cos(a*7+y*.001)+.038*Math.sin(a*15-y*.003)+.026*Math.sin(a*31+y*.01)
- : .81+.09*Math.cos(5*a+y*.002)+.05*Math.sin(11*a-y*.006)+.025*Math.cos(17*a+y*.013);
+ : .38+.20*Math.pow(.5+.5*Math.cos(3*a+y*.003),3)+.05*Math.sin(7*a-y*.006)+.035*Math.cos(y*.031+2*a);
  const [x,z]=spine(key,y);
  return [x+r*relief*Math.sin(a),y,z+r*relief*Math.cos(a)];
 }
@@ -93,7 +93,7 @@ export function massif(key){
    if(peak){
     const snowline=975+135*seam+70*Math.sin(27*a);
     c=new T.Color(y>snowline?0xe5f5ff:y>snowline-68?0x95afc9:y>490?0x53627a:y>260?0x687875:0x496651);
-   }else c=new T.Color([0x8fa9b0,0xc9b49a,0xe0c8a6,0xeed8b8][Math.max(0,Math.min(3,Math.floor((y+110*seam)/415)))]);
+   }else c=new T.Color([0x224b63,0x236e79,0x41a8a1,0xe69d99][Math.max(0,Math.min(3,Math.floor((y+110*seam)/415)))]);
    c.multiplyScalar(light);colors.push(c.r,c.g,c.b);
    if(j){
     const i=j*N+k,n=j*N+(k+1)%N;

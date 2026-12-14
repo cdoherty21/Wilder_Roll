@@ -90,7 +90,7 @@ export class Recorder{
  toJSON(elapsed,route){return {v:REPLAY_VERSION,sig:signature(this.stage),steps:this.step,elapsed,route:route||'main',init:this.init,events:this.events};}
 }
 // A level's shape, so a recording is not replayed against a changed level.
-export const signature=s=>['atelier',s.id,s.gates.length,s.paths.length,s.paths.map(p=>p.length).join('.')].join(':');
+export const signature=s=>['lagoon',s.id,s.gates.length,s.paths.length,s.paths.map(p=>p.length).join('.')].join(':');
 export function loadReplays(storage=globalThis.localStorage){return readJSON(storage,REPLAY_KEY);}
 // Keep the fastest clean clear of each level.
 export function storeReplay(replays,stage,rec,{elapsed,usedCheckpoint,route},storage=globalThis.localStorage){

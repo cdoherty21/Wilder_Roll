@@ -469,6 +469,10 @@ export function buildBiome(key){
    }
    jaws.forEach((jaw,k)=>jaw.position.x=(k?1:-1)*jawGap(g,axis.x));
    const folded=active&&run.flight? !run.flight.caught : !run.down;
+   if(g.drive==='catch'&&s.index>=5){
+    const raised=active&&run.flight?Math.min(1,run.phase/.36):0;
+    catcher.position.y=s.exits[i][1]-2-9*(1-raised);
+   }
    catcher.children.forEach((leaf,k)=>leaf.rotation.z=(k?1:-1)*(folded?1.43:0));
    if(pivot.userData.clam)pivot.userData.clam.rotation.x=run.down?1.3:.18;
   });

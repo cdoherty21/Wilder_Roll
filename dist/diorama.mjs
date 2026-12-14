@@ -447,6 +447,27 @@ function reefWorld(key,cfg,root,atmosphere,rng,A){
   face.push({p:[cx+Math.sin(a)*(rr-3),y-4,cz+Math.cos(a)*(rr-3)],s:[h,h,h],q:aim([Math.sin(a)*.5,1,Math.cos(a)*.5]),c:tuftCols[k%7]});
  }
  instanced(cA,coralM,face.filter((_,k)=>k%2),root,'face coral');instanced(cB,coralM,face.filter((_,k)=>!(k%2)),root,'face coral b');
+ // Staghorn colonies fill the space inside the spiral. Reserve the entire
+ // outer band for rails by sampling clearance up the length of each colony.
+ const antlers=[],plates=[];
+ for(let j=0;j<54;j++){
+  const a=j*2.39996,y=14+Math.floor(j/3)*80,p=surface(key,a,y),[x,z]=spine(key,y);
+  const r=Math.hypot(p[0]-x,p[2]-z);
+  let room=340;
+  for(let h=0;h<=280;h+=10){
+   const [u,v]=spine(key,y+h);
+   room=Math.min(room,A.inner(y+h)-Math.hypot(p[0]-u,p[2]-v)-38);
+  }
+  const size=Math.min(room*.82,182+76*Math.sin(j*1.76), (1550-y)*.85);
+  if(size<54)continue;
+  antlers.push({p:[p[0]-.05*r*Math.sin(a),y-12,p[2]-.05*r*Math.cos(a)],q:aim([Math.sin(a)*.86,1,Math.cos(a)*.86]),s:[size,size,size],c:tuftCols[(j*3)%7]});
+  for(let k=0;k<3;k++){
+   const w=size*(.49-.09*k),d=size*.14*k;
+   plates.push({p:[p[0]+Math.sin(a)*d,y+k*13,p[2]+Math.cos(a)*d],s:[w,9,w*.78],r:[0,a,.09],c:k===0?0xffdeb7:tuftCols[(j+2)%7]});
+  }
+ }
+ instanced(coralGeo(72,3,1.18),coralM,antlers,root,'giant branching staghorns');
+ instanced(new T.SphereGeometry(1,18,8),brainM,plates,root,'scalloped coral terraces');
  // Sand garden: corals, shells, starfish and pebbles on the base.
  const sandCoral=[],shells=[],stars=[],pebbles=[];
  const R0=radius(key,0)*.86,RP=PLINTH.reef;

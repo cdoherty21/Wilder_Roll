@@ -38,7 +38,7 @@ function perform(r,c){
    case 'bloom':press=x<.87;break;
    case 'weave':case 'braid':press=step%2===0;break;
    case 'siphon':press=x<.51;break;
-   case 'fork':press=x<.46||x>.48||(!r.down&&x>.41);break;
+   case 'fork':press=r.down?x<.47:true;break;
    case 'concertina':press=x<.82;break;
    case 'samara':press=v<.36&&!r.down;break;
    case 'orrery':case 'chime':case 'mill':case 'valve':case 'quarry':case 'pecker':case 'tide':case 'shoal':press=phase>.8&&!r.down;break;
@@ -48,7 +48,7 @@ function perform(r,c){
    case 'locks':press=load<.05&&!r.down;break;
    case 'kite':press=load+.28*v<.04;break;
    case 'cornice':press=(r.down?load<.65:load<.15);break;
-   case 'labyrinth':press=x<.87&&v<.51;break;
+   case 'labyrinth':press=x<.82&&v<.46;break;
    case 'jelly':press=v<.13&&!r.down;break;
    case 'manta':press=phase>.5;break;
    case 'vortex':press=x<.8||(!r.down&&phase>.63&&x>.78);break;

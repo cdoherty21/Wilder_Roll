@@ -81,6 +81,8 @@ export class Machine extends Run{
   }
   if(this.flight){
    if(this.flight.caught)return;
+   // The spring latch on later catches engages only once the marble is airborne.
+   if(this.cfg.index>=5&&this.phase<.36)return;
    this.flight.caught=true;
   }else if(['tap','catch'].includes(this.gate.drive)){
    if(!this.window){this.pos=add(this.pos,[0,3,0]);this.fail('Blocked launcher');}
@@ -109,6 +111,7 @@ export class Machine extends Run{
   this.shutter=clamp(this.shutter+dt*(this.down?4:-5));
   this.axes.forEach((a,i)=>{
    const g=this.cfg.gates[i];
+   const dock=this.mode==='gate'&&this.segment===i&&this.boarded&&a.x>=.41&&a.x<=.64;
    a.pulse=Math.max(0,a.pulse-dt*3);
    if(['tap','catch','wheel'].includes(g.drive)){
     const previous=a.x;
@@ -116,11 +119,11 @@ export class Machine extends Run{
     if(g.drive==='wheel'&&this.mode==='gate'&&this.segment===i&&a.x<previous)this.boarded=true;
    }else if(g.drive==='balance'){
     a.v+=(this.down?2.5:-1.85)*dt;
-    a.v*=Math.exp(-dt*3.6);a.x=clamp(a.x+a.v*dt);
+    a.v*=Math.exp(-dt*3.6);a.x=clamp(a.x+a.v*dt*(dock?.58:1));
     if(!a.x||a.x===1)a.v=0;
    }else{
     const speed=(g.drive==='pump'?.50:.39)*(1+.36*Math.sin(a.x*Math.PI*(g.cam?.lobes||4)+(g.cam?.twist||0)));
-    a.x=clamp(a.x+dt*(this.down?speed:-.74),0,.78);
+    a.x=clamp(a.x+dt*(this.down?speed*(dock?.67:1):-.74),0,.78);
    }
   });
   if(this.mode!=='gate'){
@@ -131,7 +134,10 @@ export class Machine extends Run{
     return;
    }
    this.held=this.down;
-   if(this.mode==='gate')this.boarded=this.axis.x<.018;
+   if(this.mode==='gate'){
+    this.boarded=this.axis.x<.018;
+    this.pickup=0;
+   }
    return;
   }
   this.elapsed+=dt;this.age+=dt;
@@ -142,7 +148,15 @@ export class Machine extends Run{
   }
   const g=this.gate,p=this.cfg.paths[this.segment].at(-1);
   if(this.waiting){
-   if(g.drive!=='wheel'&&this.phase<=.01)this.boarded=true;
+   if(g.drive!=='wheel'){
+    // An arriving marble calls the empty lift back, even if the shared
+    // clutch was held through the preceding arch.
+    this.pickup+=dt;
+    if(this.phase<=.01||this.pickup>.18){
+     this.axis.x=Math.max(0,this.axis.x-dt*1.9);this.axis.v=0;
+     if(this.axis.x<=.01){this.axis.x=0;this.boarded=true;}
+    }
+   }
    return;
   }
   if(this.flight){
