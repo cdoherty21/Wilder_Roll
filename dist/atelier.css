@@ -82,3 +82,11 @@ body.play #hud{position:absolute;bottom:0;left:0;right:0;z-index:4;padding:0 4vw
 }
 body.play #mapbtn{position:static;margin-top:54px;align-self:start;min-height:34px}
 @media(max-height:510px){body.play #mapbtn{display:none}body.play #hud{padding-bottom:6px}}
+
+/* Holds can begin on the HUD, header or canvas. WebKit handles callouts separately. */
+body.play,body.play *{
+ -webkit-touch-callout:none;
+ -webkit-user-select:none;
+ user-select:none;
+}
+body.play #layout,body.play header{touch-action:none}

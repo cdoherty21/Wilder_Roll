@@ -374,6 +374,13 @@ function boot(){
  // or the arrow keys.
  const surface=document.body;
  const isUI=e=>e.target.closest?.('button,a,[role=dialog],.sheet');
+ // Pointer capture alone does not suppress native long-press selection on iOS.
+ function guardHold(e){
+  if(run&&!paused&&!isUI(e)&&e.cancelable)e.preventDefault();
+ }
+ for(const event of ['touchstart','selectstart','contextmenu','dragstart']){
+  surface.addEventListener(event,guardHold,{passive:false});
+ }
  function startAction(id){actionPointer=id;canvas.focus({preventScroll:true});press();}
  surface.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'){
