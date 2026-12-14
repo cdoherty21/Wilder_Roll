@@ -1,3 +1,4 @@
+import {sculpture} from './sculptures.mjs';
 // Three.js visuals for the showcase mechanisms (see showcase.mjs for the logic).
 // Everything is real geometry in the level: the fern, basket, cord, pulleys and
 // root bridge; the hollow bough and its clue; the reef bubble, shelves and
@@ -31,7 +32,8 @@ export function buildShowcase(stage,parent,kit){
  const s={type,frame:f,L,W,stage};
  if(type==='chain')chainScene(s,kit);
  else if(type==='bubble')bubbleScene(s,kit);
- else braceScene(s,kit);
+ else if(type==='brace')braceScene(s,kit);
+ else sculpture(s);
  return s;
 }
 
@@ -45,9 +47,6 @@ function chainScene(s,kit){
  mesh(G.rod,dark,[-3,2,0],[.5,7,.5],arm).rotation.z=.9;
  for(let j=0;j<8;j++){const k=j%2?1:-1;const n=mesh(G.chip,leaf,[-1-j*.7,.6+j*.55,k*1.3],[2.3-j*.15,.38,1],arm);n.rotation.y=k*.55;n.rotation.z=.5;}
  mesh(G.ball,leaf,[0,.2,0],[2.8,.7,2.6],arm);
- // Aim chevrons on the ground show which target the fern is pointed at.
- s.aim=new T.Group();s.aim.position.set(0,-2.6,0);L.add(s.aim);
- for(let j=0;j<3;j++)mesh(G.cone,glowMat(0xffd27a,.6),[4+j*3,0,0],[1,2,1],s.aim).rotation.z=-Math.PI/2;
  // Pinecone basket on a cord.
  const basket=new T.Group();L.add(basket);s.basket=basket;
  const cup=new T.Mesh(new T.CylinderGeometry(geo.rb,geo.rb*.7,geo.rb*1.2,14,1,true),mat(0x8b5a2b,.7,{side:T.DoubleSide}));cup.position.y=-geo.rb*.4;basket.add(cup);
@@ -94,8 +93,7 @@ function chainUpdate(s,c,t){
  s.fernArm.rotation.z=bend*.75;
  const hollow=c?.route==='hollow';
  const yaw=hollow?Math.atan2(-geo.hollowIn[2],geo.hollowIn[0]):0;
- s.fern.rotation.y+=(yaw-s.fern.rotation.y)*.15;s.aim.rotation.y=s.fern.rotation.y;
- s.aim.visible=st==='aim';s.aim.children.forEach((n,j)=>n.material.emissiveIntensity=.3+.6*Math.max(0,Math.sin(t*5-j)));
+ s.fern.rotation.y+=(yaw-s.fern.rotation.y)*.15;
  s.mouth.material.emissiveIntensity=hollow?.9+.4*Math.sin(t*6):.35;
  const by=c?c.basketY:geo.basket[1];
  s.basket.position.set(geo.basket[0],by,0);
@@ -144,12 +142,6 @@ function bubbleScene(s,kit){
  const urchin=mat(0x3b2a52,.8);
  mesh(G.box,mat(0x456b82,.8),[.14*D,geo.spines+3.5,0],[.42*D,3,10],L);
  for(let j=0;j<14;j++)mesh(G.cone,urchin,[-.04*D+j*.03*D,geo.spines+.6,(j%3-1)*3],[.8,4.4,.8],L).rotation.x=Math.PI;
- // Release-height gauge: coloured by what each pop height leads to (computed from the real controller).
- const post=new T.Group();post.position.set(-.09*D,0,2);L.add(post);s.post=post;
- const bands=bubbleBands(s.stage||null);s.bands=bands;
- const col={low:0xff8fa8,high:0xffd27a,sand:0x7d8f98,spines:0xff4b4b};
- for(let j=1;j<bands.length;j++){const a=bands[j-1],b=bands[j];if(b.y<=a.y)continue;mesh(G.box,glowMat(col[a.res],.55),[0,(a.y+b.y)/2,0],[1.3,b.y-a.y+.05,1.3],post);}
- s.marker=mesh(G.box,new T.MeshBasicMaterial({color:0xffffff}),[0,0,0],[3.4,.45,1.6],post);
  // A glass column with brass bands around the rising bubble.
  const brassBand=mat(0xd9a441,.32,{metalness:.55});
  const glass=new T.Mesh(new T.CylinderGeometry(7.5,7.5,geo.spines+2,20,1,true),clear(0xd8ffff,.16));glass.position.set(.05*D,geo.spines/2,0);L.add(glass);
@@ -162,8 +154,6 @@ function bubbleUpdate(s,c,t,camera){
  const r=c?1.9+c.bubble*4.2:0;
  s.bubble.visible=s.ring.visible=!!c&&c.bubble>.02;
  if(c){s.bubble.position.copy(V(c.pos));s.bubble.scale.setScalar(r);s.ring.position.copy(V(c.pos));s.ring.scale.setScalar(r*1.02);if(camera)s.ring.lookAt(camera.position);}
- s.marker.position.y=c&&['rising','falling','landed'].includes(c.state)?(c.state==='rising'?c.y:c.popAt??c.y):-999;
- s.marker.visible=s.marker.position.y>-900;
  s.kelp.forEach((g,j)=>g.rotation.z=.25*Math.sin(t*1.3+j));
  const top=s.geo.spines;s.rising.forEach((b,j)=>{b.position.y=((t*9+j*top/10)%top);});
 }
@@ -180,10 +170,6 @@ function braceScene(s,kit){
  // Braces: struts that swing up under the deck while you hold.
  s.struts=[];const strut=mat(kit.trim,.6);
  for(const x of [.25,.75])for(const z of [-1,1]){const g=new T.Group();g.position.set(len*x,-8,z*7);deck.add(g);mesh(G.rod,strut,[0,3.5,-z*1.7],[.55,8,.55],g).rotation.x=z*.45;s.struts.push({g,z});}
- // Strain gauge on a post at the near end.
- const gauge=new T.Group();gauge.position.set(-6,0,4);L.add(gauge);
- mesh(G.box,mat(0x22384c,.6),[0,6,0],[2.2,12.4,1.2],gauge);
- s.fill=mesh(G.box,glowMat(0x7cf2b0,.8),[0,0,.5],[1.6,1,1],gauge);s.fillMax=12;
  // Wind flags and blowing snow show direction and strength.
  s.flags=[];for(const x of [.1,.5,.9]){const p=new T.Group();p.position.set(len*x*Math.cos(deck.rotation.z),len*x*Math.sin(deck.rotation.z)+2,-9);L.add(p);
   mesh(G.rod,mat(0x5a6e80,.6),[0,4,0],[.3,8,.3],p);const flag=new T.Group();flag.position.y=7.2;p.add(flag);
@@ -199,8 +185,6 @@ function braceUpdate(s,c,t,dt){
  const warm=new T.Color(0xbfefff).lerp(new T.Color(0xff8a6a),strain);s.ice.color.copy(warm);
  s.ice.emissive.setHex(c?.cracked?0x551100:0);
  s.struts.forEach(({g})=>{g.scale.y+=((braced?1:.25)-g.scale.y)*.25;});
- s.fill.scale.y=Math.max(.05,strain*s.fillMax);s.fill.position.y=s.fill.scale.y/2;
- s.fill.material.color.setHSL(.38*(1-strain),.8,.55);s.fill.material.emissive.copy(s.fill.material.color);
  s.flags.forEach((fl,j)=>{fl.scale.z=Math.sign(wind||1)*(.35+Math.min(1,Math.abs(wind))*.9);fl.rotation.x=.12*Math.sin(t*9+j);});
  for(const n of s.snow){n.position.z+=wind*60*dt;n.position.x+=6*dt;if(n.position.z>15)n.position.z-=30;if(n.position.z<-15)n.position.z+=30;if(n.position.x>s.len)n.position.x=0;n.scale.z=.6+Math.abs(wind)*3;}
 }
@@ -210,7 +194,8 @@ export function updateShowcase(s,run,t,camera,dt=1/60){
  const c=run?.show||null;
  if(s.type==='chain')chainUpdate(s,c,t);
  else if(s.type==='bubble')bubbleUpdate(s,c,t,camera);
- else braceUpdate(s,c,t,dt);
+ else if(s.type==='brace')braceUpdate(s,c,t,dt);
+ else s.animate(c,t);
 }
 // Is the clue on the back of the hollow facing this camera? (Orbit to see it.)
 export function clueFacing(s,camera){

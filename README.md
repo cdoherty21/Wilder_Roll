@@ -12,16 +12,18 @@ py -m http.server 8000 --directory dist
 
 On macOS/Linux, replace `py` with `python3`. Then open [localhost:8000](http://localhost:8000). Use a browser with WebGL enabled. No API key, database, store account or build step is needed: the browser build is the full game (all 30 levels).
 
-- **Action:** hold Space, hold the left mouse button on the scene, or touch and hold with one finger. Every mechanism shares this one input.
+- **Action:** press Space or touch the scene with one finger. Hold and release to operate linked mechanisms. Every mechanism shares this one input.
 - **Look around:** on the map, drag to orbit and scroll or pinch to zoom. While playing, use the arrow keys, right-drag (or Shift-drag), or a two-finger drag. Looking never triggers the action, and the camera eases back to follow the marble.
 - **Pause:** Esc / P or the ❚❚ button. **Restart:** R or the ↻ button. Settings (⚙) has sound, haptics, reduced motion and the timer.
 - Progress and best times are stored in the current browser.
 
 ### Showcase levels and extra modes
 
+Every section ends in a distinct mechanical puzzle. The 27 controllers in `dist/inventions.mjs` are drawn by `dist/sculptures.mjs`. The remaining three are described below. Supporting transfers share a clutch and use shaped cams. The lighting sequence is in `dist/light.mjs`.
+
 - **Redwood level 3, Mushroom Steps:** hold to bend a fern, release to flick the marble into a pinecone basket. The basket's cord swings a root bridge up. Tip the marble across while the bridge still swings (faster, risky) or wait for it to settle (safe).
   - **Secret route:** orbit the camera to look at the back of the hollow bough and you'll find a carved spiral. A **Route** button (or `H`) then lets you choose the hollow before you flick; looking never selects it. It rejoins the same finish. The first hollow clear unlocks the **Heartwood** marble finish (Settings → Marble finish).
-- **Ocean level 3, Reef Grotto:** hold to grow a bubble and rise, release to pop it. The gauge beside it shows where each pop height lands: pink is the safe low shelf, gold is the high shortcut, red is the urchin spines.
+- **Ocean level 3, Reef Grotto:** hold to grow a bubble and rise, release to pop it. Look for the low shelf, high shortcut and urchin spines.
 - **Alpine level 1, Creek Bed:** start across an ice bridge, then hold to brace it in gusts (watch the flags and snow) and let go in calm air so the brace's strain recovers. Letting go in a gust, or never resting, drops the marble.
 - **Full Biome Run:** unlocks once all 10 levels of a biome are cleared (earlier clears count). It is one continuous climb on a single clock. After a fall, Space/tap retries the section (the run is then *assisted*), and R restarts from the bottom (clean). Clean and assisted records are kept separately from level times, and an assisted run never replaces a clean record. In the apps it needs the full game.
 - **Watch the Climb:** offered after clearing all 10 levels, and on the map afterwards. It replays your own fastest clean clear of each level where one has been recorded (recordings start with this version). Other sections are clearly labelled as an authored showcase. Skip with Esc, Space or a tap. It never changes saves.

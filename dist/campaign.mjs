@@ -1,3 +1,6 @@
+import {lightScore} from './light.mjs';
+import {frameDistance} from './framing.mjs';
+import {inventions} from './inventions.mjs';
 import {mapDistance,trackingPoint,spine,width,bearing} from './terrain.mjs';
 import {horizon} from './horizon.mjs';
 import * as T from './vendor/three.module.min.js';
@@ -70,26 +73,13 @@ function boot(){
   const c=run?.showActive&&!cine?run.show:null,e=$('showhint');
   if(cine){e.textContent='';e.className='';return;}
   if(run&&c&&c.retries>missShown){missShown=c.retries;missUntil=t+3.2;haptic(settings,'warning');sfx(c.type,'miss');}
-  if(c&&t<missUntil){e.textContent=c.reason+' Try again.';e.className='miss';return;}
-  e.className='';
-  if(!c){e.textContent=s?.id==='tree-3'&&cosmetics.secretSeen&&run?.mode!=='won'?(run.route==='hollow'?'Hollow route chosen. The fern will aim at the split in the bark.':''):'';return;}
-  const st=c.state,tap=matchMedia('(pointer: coarse)').matches?'Tap':'Press Space';
-  const hold=matchMedia('(pointer: coarse)').matches?'Hold':'Hold Space';
-  if(st!==lastShowState){
-   lastShowState=st;
-   if(['basket','landed'].includes(st)||(st==='hollow')){haptic(settings,'light');sfx(c.type,'catch');}
-   if(st==='lift')sfx('brace','catch');
+  e.textContent='';
+  if(c&&lastShowState!==c.state){
+   lastShowState=c.state;
+   if(['basket','landed','hollow','moving','flying'].includes(c.state)){
+    haptic(settings,'light');sfx(key,'tick');
+   }
   }
-  const wind=c.type==='brace'?(c.wind>0?'→':'←').repeat(Math.max(1,Math.round(Math.abs(c.wind)*3))):'';
-  e.textContent={
-   chain:{aim:c.route==='hollow'?hold+' to bend the fern toward the hollow, release to flick. The split is a smaller target.':hold+' to bend the fern, release to flick the marble into the pinecone basket.',
-    flight:'',basket:'Caught! The basket drops and its cord swings the root bridge up…',dropping:'Caught! The basket drops and its cord swings the root bridge up…',
-    loaded:tap+' to tip the marble across now while the bridge swings (fast, risky), or wait for it to settle (safe).',tip:'',cross:'',hollow:'Through the hollow…',done:'',miss:''},
-   bubble:{rest:hold+' to grow a bubble and rise. Release on pink for the safe low shelf, gold for the high shortcut. Red is the urchins.',
-    rising:'Release on pink (safe) or gold (shortcut).',falling:'',landed:c.landed==='high'?'High shortcut!':'Low shelf: the kelp current carries the marble up.',done:'',miss:''},
-   brace:{wait:tap+' to start across. '+hold.replace(' Space','')+' to brace in gusts; let go in calm air so the brace can recover.',
-    cross:c.type==='brace'?'Wind '+wind+' · strain '+Math.round(c.strain*100)+'%'+(c.cracked?' · brace cracked!':c.braced()?' · bracing':''):'',lift:'',done:'',miss:''}
-  }[c.type][st]??'';
  }
  // ---------- secret route ----------
  function drawRoute(){
@@ -150,13 +140,13 @@ function boot(){
  function choose(j,announce=false){
   if(j<0||j>9)return;index=j;const d=getSelected(),cfg=campaigns[key];const y=(d.low+d.high)/2,[x,z]=spine(key,y);
   aura.position.set(x,y,z);aura.scale.setScalar(width(key,y)*1.16);
-  $('viewtitle').textContent=cfg.name+' · level '+(index+1)+' highlighted';
+  $('viewtitle').textContent=cfg.name;
   $('previewnum').textContent='Level '+String(index+1).padStart(2,'0')+' of 10'+(locked(j)?' · Full game':'');
   $('previewtitle').textContent=d.name;
-  $('previewends').textContent=d.launch+' → '+d.arrival+' · '+d.gates.length+' mechanisms'+(d.shutters.some(Boolean)?' · '+d.shutters.filter(Boolean).length+' striped gates':'');
+  $('previewends').textContent=inventions[d.id]?.[1]||({'tree-3':'The hollow pulley','reef-3':'Pearl airlock','peak-1':'Windlass bridge'})[d.id];
   for(const e of $('levels').querySelectorAll('button')){const chosen=Number(e.dataset.i)===index;e.classList.toggle('chosen',chosen);e.setAttribute('aria-pressed',String(chosen));}
   drawPaywall();
-  if(announce)$('selection').scrollIntoView({block:'nearest',behavior:settings.reducedMotion?'auto':'smooth'});
+  if(announce&&$('enter').getBoundingClientRect().bottom>innerHeight)$('selection').scrollIntoView({block:'nearest',behavior:settings.reducedMotion?'auto':'smooth'});
  }
  // The paywall only exists in the native app builds; the browser is the full game.
  function drawPaywall(){
@@ -177,13 +167,13 @@ function boot(){
  }
  function fillMenu(){
   const cfg=campaigns[key];
-  $('biomecopy').textContent=cfg.tag+'. Every level is a section of this same 3D world.';
+  $('biomecopy').textContent=cfg.tag;
   $('count').textContent=cfg.stages.filter(d=>saved[d.id]?.done).length+'/10 cleared';
   keys.forEach(k=>$('b-'+k).setAttribute('aria-selected',String(k===key)));
   const nodes=cfg.stages.map((d,i)=>{
    const li=document.createElement('li'),bt=document.createElement('button'),n=document.createElement('span'),label=document.createElement('span');
    bt.type='button';bt.dataset.i=String(i);n.className='number';n.textContent=String(i+1).padStart(2,'0');
-   label.textContent=d.name;
+   label.textContent=d.name;bt.classList.toggle('cleared',!!saved[d.id]?.done);
    if(locked(i)){bt.classList.add('locked');const r=document.createElement('small');r.textContent='🔒 Full game';label.append(r);}
    else if(saved[d.id]?.done){const r=document.createElement('small');r.textContent=saved[d.id].best?('Cleared · '+saved[d.id].best.toFixed(1)+' s'):'Cleared';if(saved[d.id].stars)r.textContent='★'.repeat(saved[d.id].stars)+' · '+r.textContent;label.append(r);}
    else if(previous[d.id]?.done){const old=document.createElement('small');old.textContent='Original route cleared';label.append(old);}
@@ -209,7 +199,7 @@ function boot(){
   if(shot)endShot(false);pendingOffer=false;climb=null;cine=null;rec=null;$('cinetag').hidden=true;$('skipbtn').hidden=true;$('climbbtns').hidden=true;$('offer').hidden=true;
   canvas.setAttribute('aria-label','Biome map. Drag to orbit, pinch or scroll to zoom.');run=null;s=null;vis=biome.activate(null);aura.visible=true;ui='';keyboard=false;actionPointer=null;
   document.body.classList.remove('play');$('menu').hidden=false;hud.hidden=true;$('mapbtn').hidden=true;
-  $('head').textContent='Wilder Roll';$('mapmode').textContent='Whole biome';
+  $('head').textContent='Wilder Roll';document.querySelector('header .kicker').textContent='The mechanical wilds';$('mapmode').textContent='Whole biome';
   pitchTo=.18;zoomTo=1;yawTo=near(yaw,.41);follow=false;userYaw=userPitch=0;fit();fillMenu();$('glass').dataset.state='map';
  }
  function enter(j=index){
@@ -217,17 +207,17 @@ function boot(){
   setPaused(false);
   if(shot)endShot();climb=null;cine=null;$('cinetag').hidden=true;$('skipbtn').hidden=true;$('climbbtns').hidden=true;$('offer').hidden=true;acc=0;
   drag=null;index=j;s=getSelected();run=new Run(s);rec=new Recorder(s);vis=biome.activate(s);aura.visible=false;ui='';lastMode='';keyboard=false;actionPointer=null;
-  document.body.classList.add('play');$('menu').hidden=true;hud.hidden=false;$('mapbtn').hidden=false;
+  document.body.classList.add('play');window.scrollTo(0,0);$('menu').hidden=true;hud.hidden=false;$('mapbtn').hidden=false;
   $('head').textContent=s.name;$('mapmode').textContent=campaigns[key].name+' · level '+String(index+1).padStart(2,'0')+' / 10';
   $('viewtitle').textContent=s.launch+' → '+s.arrival;
   follow=true;userYaw=userPitch=0;pitchTo=.17;zoomTo=1;yawTo=near(yaw,bearing(key,s.start));fit();drawUI();
   missShown=0;missUntil=0;lastShowState='';dressMarble(vis);drawRoute();showHint();
-  canvas.setAttribute('aria-label','Marble machine. Press Space, click or tap to play. Arrow keys or two fingers look around.');canvas.focus({preventScroll:true});
+  canvas.setAttribute('aria-label','Marble machine. Press Space or tap to play. Arrow keys or two fingers look around.');canvas.focus({preventScroll:true});
  }
  // ---------- Full Biome Run ----------
  function playView(label){
   setPaused(false);drag=null;aura.visible=false;ui='';lastMode='';keyboard=false;actionPointer=null;acc=0;
-  document.body.classList.add('play');$('menu').hidden=true;hud.hidden=false;$('mapbtn').hidden=false;$('offer').hidden=true;
+  document.body.classList.add('play');window.scrollTo(0,0);$('menu').hidden=true;hud.hidden=false;$('mapbtn').hidden=false;$('offer').hidden=true;
   $('mapmode').textContent=campaigns[key].name+' · '+label;
   follow=true;userYaw=userPitch=0;pitchTo=.17;zoomTo=1;yawTo=near(yaw,bearing(key,s.start));fit();
   missShown=0;missUntil=0;lastShowState='';dressMarble(vis);
@@ -242,7 +232,7 @@ function boot(){
   if(shot)endShot();cine=null;rec=null;climbResult=null;$('cinetag').hidden=true;
   climb=new Climb(stagesOf(),{canPlay:i=>!locked(i)});index=0;
   showSection();playView('Full Biome Run');drawRoute();showHint();drawUI();
-  canvas.setAttribute('aria-label','Full Biome Run. Press Space, click or tap to play. R restarts from the bottom.');canvas.focus({preventScroll:true});
+  canvas.setAttribute('aria-label','Full Biome Run. Press Space or tap to play. R restarts from the bottom.');canvas.focus({preventScroll:true});
  }
  function restartClimb(){if(!climb)return;climb.restart();climbResult=null;showSection();fit();ui='';drawUI();}
  function onHandoff(){
@@ -286,6 +276,7 @@ function boot(){
   if(!run)return;
   if(climb||cine)return drawRunUI();
   const state=run.mode,n=s.gates.length,idx=run.segment;
+  document.querySelector('header .kicker').textContent=$('mapmode').textContent;
   $('runclock').textContent=(settings.timer?run.elapsed.toFixed(1)+' s · ★★★ '+run.target+' s':'')+(saved[s.id]?.best?(settings.timer?' · ':'')+'Best '+saved[s.id].best.toFixed(1)+' s':'');
   $('glass').dataset.state=state;$('glass').dataset.part=String(idx+1);$('glass').dataset.level=s.id;
   const token=[state,idx,run.usedCheckpoint].join('|');if(token===ui)return;ui=token;
@@ -293,7 +284,7 @@ function boot(){
   const next=index<9&&!locked(index+1)?'Next level':index===9?'Map':'Map';
   const summary={
    ready:s.launch+' · '+keycap,
-   travel:s.name,gate:s.name,fall:'Marble lost',
+   travel:s.arrival,gate:run.showActive?($('previewends').textContent):s.arrival,fall:'Marble lost',
    lost:(run.checkpoint?'Checkpoint':'Retry')+' · '+keycap,
    won:'★'.repeat(run.stars)+'☆'.repeat(3-run.stars)+' · '+next+' · '+keycap
   };
@@ -403,7 +394,6 @@ function boot(){
    return;
   }
   if(e.target!==canvas)return;
-  if(run&&!paused&&e.button===0&&!e.shiftKey&&actionPointer===null&&!keyboard){e.preventDefault();canvas.setPointerCapture(e.pointerId);startAction(e.pointerId);return;}
   if(drag)return;
   if(!run||e.button===2||e.shiftKey){drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}
  });
@@ -477,11 +467,22 @@ function boot(){
    lookIdle+=dt;
    if(lookIdle>2.5){const k=Math.exp(-dt*1.6);userYaw*=k;userPitch*=k;}
    // While a showcase runs, frame the whole mechanism (steady, no chasing a missed marble).
-   const sc=run.showActive?run.show.frame:null;zoomTo=sc?.74:1;
-   if(follow){const pos=run.mode==='ready'?s.start:sc?sc.at(sc.D*.5,sc.H*.5+sc.D*.06,0):run.pos;const [cx,cz]=trackingPoint(key,pos);
-    yawTo=near(yaw,bearing(key,pos)+.08+userYaw);pitchTo=.17+userPitch;
-    // In a continuous climb, look a little ahead so the next landing reads as the camera pans up.
-    goal.set(cx,s.low+STEP*.43+(pos[1]-s.low-STEP*.5)*.74+(climb||cine?STEP*.12:0),cz);}
+   const sc=run.showActive?run.show.frame:null;
+   // Fill the portrait viewport at the transfer. Pull back for long action arcs.
+   const gate=run.gate,active=run.mode==='gate',nearby=run.mode==='travel'&&run.progress>.64;
+   const size=frameDistance(sc,gate,camera.aspect);
+   zoomTo=1;distTo=active?size:nearby?Math.max(190,size):Math.max(218,130/camera.aspect);
+   if(follow){
+    let pos=run.pos;
+    if(sc)pos=sc.at(sc.D*.5,sc.H*.5+.09*sc.D,.09*sc.D);
+    else if(active&&gate){
+     const p=s.paths[run.segment].at(-1),q=s.exits[run.segment];
+     pos=p.map((v,i)=>v*.32+q[i]*.32+run.pos[i]*.36);
+    }
+    const heading=bearing(key,pos);
+    yawTo=near(yaw,heading+.1+userYaw);pitchTo=(sc?.24:.21)+userPitch;
+    goal.set(pos[0],pos[1]+(active?1:6),pos[2]);
+   }
    if(lastMode!==run.mode){
     lastMode=run.mode;if(run.mode==='won'&&!climb&&!cine){
      const wasCleared=status().allCleared;
@@ -502,7 +503,6 @@ function boot(){
    // Orbiting to look at the back of the hollow reveals the carved clue (looking never selects anything).
    if(s.id==='tree-3'&&!cosmetics.secretSeen&&vis?.show&&Math.abs(userYaw)>.45&&clueFacing(vis.show,camera)>.25){
     cosmetics.secretSeen=true;saveCosmetics(cosmetics);drawRoute();
-    toast('You spotted a carved spiral on the back of the hollow bough. A second route: choose it with the Route button (or H) before you flick.',7000);
    }
   }
   if(shot){
@@ -516,12 +516,14 @@ function boot(){
    if(fr.done){const wasCine=!!cine&&shot.kind==='finale';endShot();if(wasCine)map();}
    return;
   }
+  const score=s?lightScore(key,s.index):null;
+  sun.color.setHex(score?.[3]??0xffddaf);rim.color.setHex(score?.[4]??0xb3f4fd);
   sun.intensity=2.25;h.intensity=2;
-  const f=1-Math.exp(-Math.min(dt,.13)*(settings.reducedMotion?3.2:5.4));look.lerp(goal,s&&key!=='tree'&&dist<550?1-Math.exp(-dt*(settings.reducedMotion?8:16)):f);dist+=(distTo-dist)*f;
+  const f=1-Math.exp(-Math.min(dt,.13)*(settings.reducedMotion?3.2:5.4));look.lerp(goal,s&&key!=='tree'&&dist<550?1-Math.exp(-dt*(settings.reducedMotion?11:22)):f);dist+=(distTo-dist)*f;
   yaw+=(yawTo-yaw)*f;pitch+=(pitchTo-pitch)*f;zoom+=(zoomTo-zoom)*f;
   let r=dist*zoom;camera.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*r,look.y+Math.sin(pitch)*r,look.z+Math.cos(yaw)*Math.cos(pitch)*r);
   scene.fog.near=r+360;scene.fog.far=r+2350;
-  camera.lookAt(look);biome.update(s,run,vis,t,camera);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10),!s);renderer.render(scene,camera);
+  camera.lookAt(look);biome.update(s,run,vis,t,camera);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10),!s,score);renderer.render(scene,camera);
  }
  setBiome('tree');resize();dist=distTo;look.copy(goal);$('glass').dataset.renderer='webgl';requestAnimationFrame(frame);
 }

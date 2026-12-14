@@ -342,11 +342,17 @@ export function buildBiome(key){
    torus([0,0,-3],size*.72,.6,trims,axle);
    torus([0,.6,0],3.6,.6,rail,pivot,true);
   }
-  torus([0,0,-3],size,.55,rail,axle);
-  for(let n=0;n<8;n++){
-   const theta=n*Math.PI/4,tip=[size*Math.cos(theta),size*Math.sin(theta),-3];
-   rod([0,0,-3],tip,.25,.34,trims,axle);
-   sc('box',tip,[.82,.82,.72],n===0?gold:rail,axle).rotation.z=theta;
+  const {lobes,twist,cut}=g.cam;
+  if(wheel||cut%3===0)torus([0,0,-3],size,.42,rail,axle);
+  for(let n=0;n<lobes;n++){
+   const a=n*Math.PI*2/lobes,b=a+twist;
+   const tip=[size*Math.cos(a),size*Math.sin(a),-3];
+   const elbow=[size*.54*Math.cos(b),size*.54*Math.sin(b),-3+twist*1.7];
+   rod([0,0,-3],elbow,.4,.27,trims,axle);
+   rod(elbow,tip,.28,.18,rail,axle);
+   const fin=sc(key==='peak'?'cone':key==='reef'?'ball':'chip',elbow,
+    [size*(key==='reef'?.22:.14),size*.39,.48],n===0?gold:key==='tree'?green:pale,axle);
+   fin.rotation.set(twist*.38,0,b-1.57-twist*.55);
   }
   sc('ball',[0,0,-3],[1.4,1.4,1.4],gold,axle);
   const catcher=group(add(to,[0,-2,0]),layer);
@@ -402,9 +408,18 @@ export function buildBiome(key){
     sc('ball',[k*4,11,0],[1.15,1.15,1.15],gold,frame);
    }
    sc('box',[0,11,0],[5,.7,1],rail,frame);
-   const plank=sc('box',[0,0,0],[4,1.55,.75],glow(0xff6544),bar);
-   for(const x of [-2,0,2])sc('box',[x,0,0],[.36,1.5,.82],rail,bar).rotation.z=-.38;
-   return {frame,bar,plank,closed:plank.material};
+   const {lobes,twist}=s.gates[i].cam;
+   const wings=[];
+   for(const k of [-1,1]){
+    const wing=group([4*k,0,0],bar);wings.push(wing);
+    rod([0,0,0],[-4*k,0,0],.85,.56,gold,wing);
+    for(let j=0;j<lobes;j++){
+     const x=(j+.5)/lobes;
+     const scale=1+1.45*Math.sin(x*Math.PI);
+     sc(key==='tree'?'chip':key==='peak'?'cone':'ball',[-4*x*k,0,0],[3/lobes,scale,.58],j%2?rail:trims,wing).rotation.z=k*twist*.54;
+    }
+   }
+   return {frame,bar,wings};
   });
   const out={route,base,fin,marble,gates,shutters,show};stageRoutes.set(s.id,out);return out;
  }
@@ -421,12 +436,17 @@ export function buildBiome(key){
   if(!run||!r)return;
   r.shutters.forEach((gate,i)=>{
    if(!gate)return;
-   const {frame,bar,plank,closed}=gate;
+   const {frame,bar,wings}=gate;
    if(!frame.userData.placed){
     const at=f=>V(pointAt(s.paths[i],run.arcs[i],mix(f,f*f*(3-2*f),.28)));
     frame.position.copy(at(.55));frame.lookAt(at(.57));frame.userData.placed=true;
    }
-   bar.position.y=run.shutter*8;
+   const open=run.shutter;
+   bar.position.y=open*(key==='peak'?6:1.5);
+   wings.forEach((wing,j)=>{
+    const a=(j?1:-1)*open*1.56;
+    wing.rotation.set(0,key==='reef'?a:0,key==='tree'?-a:key==='peak'?a*.42:0);
+   });
   });
   if(r.show)updateShowcase(r.show,run,t,camera);
   r.marble.position.copy(V(run.pos));r.marble.rotation.set(t*2.8,t*1.57,run.pos[0]*.35);

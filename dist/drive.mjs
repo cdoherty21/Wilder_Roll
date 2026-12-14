@@ -7,16 +7,24 @@ export function wheelFrame(g){
  const h=Math.hypot(dx,dz);
  return {radius:Math.hypot(h,dy),yaw:Math.atan2(-dz,dx),angle:Math.atan2(-dy,-h)};
 }
+function sweep(p,g,f){
+ if(!g?.cam||f<=0||f>=1)return p;
+ const [x,,z]=g.delta,d=Math.hypot(x,z)||1;
+ const {sweep,twist,cut}=g.cam,a=f*Math.PI,bulge=Math.sin(a);
+ const lateral=sweep*bulge*(cut%3===0?Math.cos(a):cut%3===1?1:Math.sin(3*a));
+ p[0]-=z/d*lateral*Math.sign(twist);p[2]+=x/d*lateral*Math.sign(twist);
+ return p;
+}
 export function carrier(p,g,x){
- if(g.drive!=='wheel')return add(p,g.delta,x);
+ if(g.drive!=='wheel')return sweep(add(p,g.delta,x),g,2*x);
  const {radius,yaw,angle}=wheelFrame(g),a=angle+Math.PI*2*x;
  const u=radius*Math.cos(a);
  return add(add(p,g.delta,.25),[u*Math.cos(yaw),radius*Math.sin(a),-u*Math.sin(yaw)]);
 }
-export function launchPath(p,q,f){
+export function launchPath(p,q,f,g){
  const v=move(p,q,f);
- v[1]+=(q[1]-p[1]+24)*f*(1-f);
- return v;
+ v[1]+=(q[1]-p[1]+24+(g?.cam?.sweep||0))*f*(1-f);
+ return sweep(v,g,f);
 }
 // The sliding stops must clear the marble's 1.9-unit radius.
 export function jawGap(g,x){
@@ -111,7 +119,7 @@ export class Machine extends Run{
     a.v*=Math.exp(-dt*3.6);a.x=clamp(a.x+a.v*dt);
     if(!a.x||a.x===1)a.v=0;
    }else{
-    const speed=g.drive==='pump'?.50:.39;
+    const speed=(g.drive==='pump'?.50:.39)*(1+.36*Math.sin(a.x*Math.PI*(g.cam?.lobes||4)+(g.cam?.twist||0)));
     a.x=clamp(a.x+dt*(this.down?speed:-.74),0,.78);
    }
   });
@@ -140,7 +148,7 @@ export class Machine extends Run{
   if(this.flight){
    this.flight.age+=dt;
    const f=clamp(this.phase);
-   this.pos=launchPath(p,this.cfg.exits[this.segment],f);
+   this.pos=launchPath(p,this.cfg.exits[this.segment],f,g);
    if(f===1)this.flight.caught?this.pass():this.fail('Missed catch');
   }else if(g.drive==='wheel'){
    if(this.boarded)this.pos=carrier(p,g,this.phase);

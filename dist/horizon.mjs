@@ -40,6 +40,12 @@ export function horizon(key){
     float h=length(d-sun);
     col+=vec3(1.,.63,.25)*(.5*exp(-h*7.)+1.-smoothstep(.048,.051,h));
     float wave=sin(d.x*13.+time*.014)+sin(d.z*21.+d.x*4.);
+    float veil=y-.26-.07*wave;
+    float night=1.-smoothstep(.05,.38,mist.g);
+    col+=night*vec3(.02,.34,.24)*exp(-abs(veil)*12.)*(.3+.7*vapor);
+    vec2 cell=floor(d.xy*360.);
+    float star=step(.996,hash2(cell))*(1.-smoothstep(.06,.36,length(fract(d.xy*360.)-.5)));
+    col+=night*star*smoothstep(.04,.24,y)*vec3(.83,.87,1.);
     col+=vec3(.16,.105,.08)*exp(-abs(y-.16-wave*.018)*96.);
    }
    gl_FragColor=vec4(col,1.);
@@ -103,7 +109,9 @@ export function horizon(key){
  }
  const eye=new T.PerspectiveCamera(39,1,.5,2400);
  // studio: on the map the biome is shown as a diorama against the open sky, without the far scenery.
- return (renderer,camera,t,height,studio=false)=>{
+ const names=['top','mist','deep'],defaults=names.map(k=>sky.uniforms[k].value.getHex());
+ return (renderer,camera,t,height,studio=false,score=defaults)=>{
+  names.forEach((k,i)=>sky.uniforms[k].value.setHex((score||defaults)[i]));
   animate(t);
   for(const l of layers)l.visible=!studio;school.visible=!studio;
   eye.aspect=camera.aspect;eye.updateProjectionMatrix();eye.quaternion.copy(camera.quaternion);

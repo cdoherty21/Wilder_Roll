@@ -127,7 +127,10 @@ export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=
    const spread=.17-i*.011;
 
    const pos=route.at(-1),exit=polar(...out),delta=vector(pos,exit).map(n=>n*2);
-   gates.push({type,label,kind,drive,delta,period:2.5-i*.075+((j*7+i)%5)*.09,good:[.5-spread,.5+spread]});
+   // Clocking, travel and tooling of each station on the shared shaft.
+   const cut=i*13+j+(key==='tree'?0:key==='peak'?130:260);
+   const cam={cut,lobes:3+(i*3+j*5)%7,sweep:5+cut*7%11,twist:(cut%2?1:-1)*(.23+cut%13*.063)};
+   gates.push({type,label,kind,drive,delta,cam,period:2.5-i*.075+((j*7+i)%5)*.09,good:[.5-spread,.5+spread]});
    exits.push(exit);prev=out;
   }
   paths.push(rail(prev,finish,4+(i%4)));

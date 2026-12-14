@@ -1,3 +1,4 @@
+import {inventions,invention} from './inventions.mjs';
 // Showcase mechanisms: one per biome, replacing the LAST gate of a level with
 // a small continuous simulation whose outcome depends on visible physics, not
 // on tapping inside a timing band. Pure logic (no three.js) so it can be tested.
@@ -12,7 +13,7 @@
 // the rest of the level are unchanged.
 import {spine} from './terrain.mjs';
 
-export const SHOWCASE={'tree-3':'chain','reef-3':'bubble','peak-1':'brace'};
+export const SHOWCASE={...Object.fromEntries(Object.entries(inventions).map(([id,[type]])=>[id,type])),'tree-3':'chain','reef-3':'bubble','peak-1':'brace'};
 export const showcaseType=stage=>SHOWCASE[stage?.id]||null;
 export const COSMETICS={heartwood:{name:'Heartwood',hint:'Finish Mushroom Steps through the hollow'}};
 
@@ -279,13 +280,14 @@ function braceController(stage){
 
 export function createShowcase(stage,opts={}){
  const type=showcaseType(stage);
+ if(inventions[stage.id])return invention(frameFor(stage),type);
  if(type==='chain')return chainController(stage,opts);
  if(type==='bubble')return bubbleController(stage,opts);
  if(type==='brace')return braceController(stage,opts);
  return null;
 }
 // Extra seconds the showcase adds to the three-star target time.
-export const SHOWCASE_BUDGET={chain:6.5,bubble:6,brace:8};
+export const SHOWCASE_BUDGET={...Object.fromEntries(Object.values(inventions).map(([type])=>[type,6])),chain:6.5,bubble:6,brace:8};
 
 // ---------------------------------------------------------------- cosmetics (local only)
 const CKEY='wilderroll-cosmetics-1';

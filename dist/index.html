@@ -22,14 +22,14 @@ body.play #legacy{display:none}body.play #viewbox{touch-action:none;user-select:
 
 
 
-</style><body data-biome="tree"><div class="app">
-<header><div><div class="kicker">30 staged marble machines</div><h1 id="head">Wilder Roll</h1></div><div class="hbtns"><button id="mapbtn" hidden>Map &amp; levels</button><button id="setbtn" aria-label="Settings">⚙</button></div></header>
+</style><link rel="stylesheet" href="atelier.css"><body data-biome="tree"><div class="app">
+<header><div><div class="kicker">The mechanical wilds</div><h1 id="head">Wilder Roll</h1></div><div class="hbtns"><button id="mapbtn" hidden>Map &amp; levels</button><button id="setbtn" aria-label="Settings">⚙</button></div></header>
 <main id="layout">
 <section id="menu" class="sheet" aria-label="Campaign selection">
-<div class="tabs" role="tablist" aria-label="Biome"><button role="tab" id="b-tree" aria-selected="true">Redwood</button><button role="tab" id="b-peak" aria-selected="false">Mountain</button><button role="tab" id="b-reef" aria-selected="false">Coral Reef</button></div>
-<p id="biomecopy"></p><div class="axis"><span>Bottom to top</span><span id="count"></span></div>
+<div class="tabs" role="tablist" aria-label="Biome"><button role="tab" id="b-tree" aria-selected="true"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M6 26 16 16H11L20 6 29 16H24L34 26H6M20 12V30M14 21 20 25 26 21M5 11 6 9 7 11 6 13ZM31 7h4M33 5v4"/></svg>Redwood</button><button role="tab" id="b-peak" aria-selected="false"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M2 27 15 8 24 21 29 14 39 27ZM9 17 15 19 19 14M24 21 20 27M24 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/></svg>Mountain</button><button role="tab" id="b-reef" aria-selected="false"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M20 28V7M9 28h22M20 22 9 16V9M9 16 4 15V12M20 16 27 11V6M20 25 32 19V12M32 19 37 15V10M20 12 15 10V6M11 5a2 2 0 1 0-4 0 2 2 0 1 0 4 0"/></svg>Coral Reef</button></div>
+<p id="biomecopy"></p><div class="axis"><span>Select level</span><span id="count"></span></div>
 <ol id="levels" aria-label="Ten numbered levels"></ol>
-<div id="selection"><div class="kicker" id="previewnum"></div><h2 id="previewtitle"></h2><p id="previewends"></p><button id="enter" type="button">Play selected level</button><div id="paywall" hidden><p id="paywallcopy"></p><button id="buy" type="button">Unlock full game</button><button id="restore" type="button" class="ghost">Restore purchases</button><p id="storemsg" role="status"></p><div id="tryother"></div></div><div id="climbcard"><h3>Full Biome Run</h3><p id="climbinfo"></p><button id="climbstart" type="button" hidden>Start Full Biome Run</button><button id="watchclimb" type="button" class="ghost" hidden>Watch the Climb</button></div></div>
+<div id="selection"><div class="kicker" id="previewnum"></div><h2 id="previewtitle"></h2><p id="previewends"></p><button id="enter" type="button">Play  ↗</button><div id="paywall" hidden><p id="paywallcopy"></p><button id="buy" type="button">Unlock full game</button><button id="restore" type="button" class="ghost">Restore purchases</button><p id="storemsg" role="status"></p><div id="tryother"></div></div><div id="climbcard"><h3>Full Biome Run</h3><p id="climbinfo"></p><button id="climbstart" type="button" hidden>Start Full Biome Run</button><button id="watchclimb" type="button" class="ghost" hidden>Watch the Climb</button></div></div>
 </section>
 <section id="viewbox" aria-label="Biome view">
 <div id="glass"><div class="playbtns"><button id="restartbtn" type="button" aria-label="Restart level (R)" title="Restart level (R)">↻</button><button id="skipbtn" type="button" hidden aria-label="Skip (Esc)" title="Skip (Esc)">Skip ▸▸</button><button id="pausebtn" type="button" aria-label="Pause (Esc)" title="Pause (Esc)">❚❚</button></div><div class="boardtag"><div id="mapmode" class="kicker">Whole biome</div><strong id="viewtitle">Redwood</strong></div>

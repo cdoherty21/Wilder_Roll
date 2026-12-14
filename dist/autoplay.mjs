@@ -15,7 +15,7 @@ export function autoPlay(r,{bend=.6,hold=2.3}={}){
   }else if(c.type==='brace'){
    const want=c.state==='wait'||(c.state==='cross'&&Math.abs(c.wind)>.3);
    if(want&&!r.down)r.press();else if(!want&&r.down)r.release();
-  }
+  }else perform(r,c);
   return;
  }
  if(r.approaching){r.press();return;}
@@ -27,4 +27,33 @@ export function autoPlay(r,{bend=.6,hold=2.3}={}){
  case 'balance':case 'pump':case 'lift':if(x<.5)r.press();else r.release();break;
  case 'tap':case 'catch':if(r.flight?(!r.flight.caught&&x>.7):r.window){r.press();r.release();}break;
  }
+}
+
+function perform(r,c){
+ const {type,x,v,phase,step,load,state}=c;
+ let press=false;
+ if(state==='live'||state==='rest'){
+  switch(type){
+   case 'auger':press=v<.35;break;
+   case 'bloom':press=x<.87;break;
+   case 'weave':case 'braid':press=step%2===0;break;
+   case 'siphon':press=x<.51;break;
+   case 'fork':press=x<.46||x>.48||(!r.down&&x>.41);break;
+   case 'concertina':press=x<.82;break;
+   case 'samara':press=v<.36&&!r.down;break;
+   case 'orrery':case 'chime':case 'mill':case 'valve':case 'quarry':case 'pecker':case 'tide':case 'shoal':press=phase>.8&&!r.down;break;
+   case 'funicular':press=x<.92&&v<.69;break;
+   case 'glacier':press=x<.69||!r.down;break;
+   case 'tether':press=x<.87;break;
+   case 'locks':press=load<.05&&!r.down;break;
+   case 'kite':press=load+.28*v<.04;break;
+   case 'cornice':press=(r.down?load<.65:load<.15);break;
+   case 'labyrinth':press=x<.87&&v<.51;break;
+   case 'jelly':press=v<.13&&!r.down;break;
+   case 'manta':press=phase>.5;break;
+   case 'vortex':press=x<.8||(!r.down&&phase>.63&&x>.78);break;
+   case 'breach':press=load<.68;break;
+  }
+ }
+ if(press&&!r.down)r.press();else if(!press&&r.down)r.release();
 }

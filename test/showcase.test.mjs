@@ -24,12 +24,12 @@ function flick(hold,route='main',crossAfter=null){
  return {c,t};
 }
 
-test('one showcase per biome, in an early level',()=>{
+test('each level has a different showcase',()=>{
  assert.equal(showcaseType(stage('tree',2)),'chain');assert.equal(stage('tree',2).name,'Mushroom Steps');
  assert.equal(showcaseType(stage('reef',2)),'bubble');
  assert.equal(showcaseType(stage('peak',0)),'brace');
- for(const k of ['tree','reef','peak'])for(const s of campaigns[k].stages)
-  if(!['tree-3','reef-3','peak-1'].includes(s.id))assert.equal(showcaseType(s),null,s.id);
+ const ids=Object.values(campaigns).flatMap(c=>c.stages.map(showcaseType));
+ assert.ok(ids.every(Boolean));assert.equal(new Set(ids).size,30);
 });
 
 test('redwood fern: soft falls short, a measured flick lands in the basket, hard sails over',()=>{
