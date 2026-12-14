@@ -283,9 +283,9 @@ function boot(){
   const keycap=matchMedia('(pointer: coarse)').matches?'Tap':'Space';
   const next=index<9&&!locked(index+1)?'Next level':index===9?'Map':'Map';
   const summary={
-   ready:s.launch+' · '+keycap,
-   travel:s.arrival,gate:run.showActive?($('previewends').textContent):s.arrival,fall:'Marble lost',
-   lost:(run.checkpoint?'Checkpoint':'Retry')+' · '+keycap,
+   ready:keycap,
+   travel:'',gate:run.showActive?$('previewends').textContent:'',fall:'',
+   lost:'Retry checkpoint · '+keycap,
    won:'★'.repeat(run.stars)+'☆'.repeat(3-run.stars)+' · '+next+' · '+keycap
   };
   $('runlabels').textContent=summary[state];
@@ -448,6 +448,7 @@ function boot(){
   if(document.hidden){releaseAll(true);touches.clear();if(run&&['travel','gate','fall'].includes(run.mode))setPaused(true);}
   else store.refresh();
  });
+ let impacted=null;
  function frame(now){
   requestAnimationFrame(frame);if(document.hidden)return;
   const dt=prev?clamp((now-prev)/1000,0,.18):0;if(prev&&dt<.014)return;prev=now;t+=dt;
@@ -483,6 +484,26 @@ function boot(){
     yawTo=near(yaw,heading+.1+userYaw);pitchTo=(sc?.24:.21)+userPitch;
     goal.set(pos[0],pos[1]+(active?1:6),pos[2]);
    }
+   if(run.drop){
+    const d=run.drop,elapsed=run.mode==='lost'?d.duration+d.bounce:run.age;
+    const progress=Math.min(1,elapsed/d.duration),impact=elapsed-d.duration;
+    const sweep=settings.reducedMotion?0:Math.sin(Math.PI*progress)*d.power;
+    yawTo=near(yaw,bearing(key,run.pos)+.5*sweep);
+    pitchTo=.26+.49*sweep;
+    distTo=125+265*sweep+44*d.power;
+    goal.set(...run.pos);
+    if(impact>=0&&impacted!==d){
+     impacted=d;sfx(key,'impact',{power:d.power});haptic(settings,'warning');
+    }
+    if(impact>=0&&!settings.reducedMotion){
+     const kick=Math.exp(-impact*10)*(2+5*d.power);
+     goal.x+=kick*Math.sin(impact*72);goal.y+=kick*Math.cos(impact*54);
+    }
+    // Lock onto the accelerating marble once it has cleared the launch point.
+    look.lerp(goal,Math.min(1,elapsed/.23));
+   }else if(lastMode==='lost'||lastMode==='fall'){
+    look.copy(goal);yaw=yawTo;pitch=pitchTo;dist=distTo;
+   }
    if(lastMode!==run.mode){
     lastMode=run.mode;if(run.mode==='won'&&!climb&&!cine){
      const wasCleared=status().allCleared;
@@ -497,7 +518,7 @@ function boot(){
       if(awardCosmetic(cosmetics,'heartwood')){saveCosmetics(cosmetics);dressMarble(vis);drawSettings();toast('Secret route! '+COSMETICS.heartwood.name+' marble finish unlocked and equipped. Change it in Settings.',6000);}
      }
     }else if(run.mode==='gate')sfx(key,'tick');
-    else if(run.mode==='fall')haptic(settings,'warning');
+    else if(run.mode==='fall'){sfx(key,'plunge',{duration:run.drop.duration,power:run.drop.power});haptic(settings,'light');}
    }
    drawUI();showHint();drawRoute();
    // Orbiting to look at the back of the hollow reveals the carved clue (looking never selects anything).
@@ -511,7 +532,7 @@ function boot(){
    const k=1-Math.exp(-dt*(settings.reducedMotion?1.6:3.2));shot.cam.lerp(new T.Vector3(...fr.cam),k);shot.look.lerp(new T.Vector3(...fr.look),k);
    camera.position.copy(shot.cam);camera.lookAt(shot.look);scene.fog.near=600;scene.fog.far=7000;
    const mood=shot.kind==='finale'?fr.mood:0;sun.intensity=2.25+(key==='tree'?1.3:.4)*mood;h.intensity=2+(key==='reef'?.9:.3)*mood;
-   biome.update(s,run,vis,t,camera);if(fr.marble&&vis?.marble)vis.marble.position.set(...fr.marble);
+   biome.update(s,run,vis,t,camera,settings.reducedMotion);if(fr.marble&&vis?.marble)vis.marble.position.set(...fr.marble);
    (skies[key]??=horizon(key))(renderer,camera,t,shot.look.y/(STEP*10));renderer.render(scene,camera);
    if(fr.done){const wasCine=!!cine&&shot.kind==='finale';endShot();if(wasCine)map();}
    return;
@@ -523,7 +544,7 @@ function boot(){
   yaw+=(yawTo-yaw)*f;pitch+=(pitchTo-pitch)*f;zoom+=(zoomTo-zoom)*f;
   let r=dist*zoom;camera.position.set(look.x+Math.sin(yaw)*Math.cos(pitch)*r,look.y+Math.sin(pitch)*r,look.z+Math.cos(yaw)*Math.cos(pitch)*r);
   scene.fog.near=r+360;scene.fog.far=r+2350;
-  camera.lookAt(look);biome.update(s,run,vis,t,camera);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10),!s,score);renderer.render(scene,camera);
+  camera.lookAt(look);biome.update(s,run,vis,t,camera,settings.reducedMotion);(skies[key]??=horizon(key))(renderer,camera,t,look.y/(STEP*10),!s,score);renderer.render(scene,camera);
  }
  setBiome('tree');resize();dist=distTo;look.copy(goal);$('glass').dataset.renderer='webgl';requestAnimationFrame(frame);
 }

@@ -1,3 +1,4 @@
+import {dropScene} from './drop-scene.mjs';
 import {massif,surface,radius,ground,shapeStage,spine,bearing,bend} from './terrain.mjs';
 import {jawGap,carrier,wheelFrame} from './drive.mjs';
 import * as T from './vendor/three.module.min.js';
@@ -24,12 +25,6 @@ function group(p,w){const o=new T.Group();o.position.copy(V(p));w.add(o);return 
 function tube(points,r,mat,w,steps=20){const a=new T.CatmullRomCurve3(points.map(V));return obj(new T.TubeGeometry(a,steps,r,6,false),mat,[0,0,0],w);}
 function rod(a,b,r1,r2,mat,w,sides=8){const A=V(a),B=V(b),d=B.clone().sub(A);const n=obj(new T.CylinderGeometry(r2,r1,d.length(),sides),mat,A.lerp(B,.5).toArray(),w);n.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return n;}
 function torus(p,r,t,mat,w,flat=false){const n=obj(new T.TorusGeometry(r,t,7,32),mat,p,w);if(flat)n.rotation.x=Math.PI/2;return n;}
-function pin(p,tag,textColor,w){
- const c=document.createElement('canvas');c.width=256;c.height=84;let x=c.getContext('2d');
- x.beginPath();x.roundRect(3,3,250,64,22);x.moveTo(118,65);x.lineTo(138,65);x.lineTo(128,81);x.closePath();x.fillStyle='#0b2528';x.fill();x.lineWidth=4;x.strokeStyle=textColor;x.stroke();
- x.fillStyle=textColor;x.textAlign='center';x.textBaseline='middle';x.font='900 35px system-ui';x.fillText(tag,128,35);
- let s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),depthTest:false,transparent:true}));s.position.copy(V(add(p,[0,9,0])));s.scale.set(24,7.9,1);s.renderOrder=9;w.add(s);return s;
-}
 function batch(g){
  const map=new Map();
  for(const o of g.children){if(o.isMesh&&!o.material.transparent&&!o.userData.dynamic){(map.get(o.material)||map.set(o.material,[]).get(o.material)).push(o);}}
@@ -43,7 +38,7 @@ export function buildBiome(key){
  const cfg=campaigns[key], K=kits[key], S=new T.Group(), stages=[], atmosphere=[], stageRoutes=new Map();
  let seed={tree:406,peak:821,reef:813}[key];const rng=()=>((seed=(seed*1664525+1013904223)>>>0)/4294967296);
  const pick=a=>a[Math.floor(rng()*a.length)], colors=ks=>ks.map(c=>m(c));
- const B=colors(K.bark), F=colors(K.foliage), rocks=colors(K.stone), rail=m(K.rail,.34,.12), trims=m(K.trim), green=m(K.plant), soil=m(K.ground), deep=m(K.deep), gold=glow(K.gem), good=glow(0xaef4ce,1.0), pale=sheer(cfg.accent,.31), snow=sheer(0xdffbff,.55), win=glow(0xc1ffac,1.25);
+ const B=colors(K.bark), F=colors(K.foliage), rocks=colors(K.stone), rail=m(K.rail,.34,.12), trims=m(K.trim), green=m(K.plant), soil=m(K.ground), deep=m(K.deep), gold=glow(K.gem), pale=sheer(cfg.accent,.31), snow=sheer(0xdffbff,.55), win=glow(0xc1ffac,1.25);
  if(key==='tree'){const bk=tex.bark();for(const b of B){b.flatShading=false;if(bk){b.map=bk.clone();b.map.needsUpdate=true;b.map.repeat.set(3,2);b.color.multiplyScalar(1.35);}b.needsUpdate=true;}}
  const cream=new T.MeshStandardMaterial({color:0xf4e4c4,roughness:.42,metalness:.02,emissive:0x3a2608,emissiveIntensity:.18});
  const brassM=new T.MeshStandardMaterial({color:0xd9a548,metalness:.78,roughness:.3});
@@ -384,13 +379,7 @@ export function buildBiome(key){
   if(stageRoutes.has(s.id))return stageRoutes.get(s.id);
   const route=new T.Group(),base=new T.Group();S.add(route);route.add(base);
   s.paths.forEach((p,i)=>path(p,base,i));
-  const stop=s.end,depart=s.start;
-  sc('disc',add(depart,[0,-2.1,0]),[4.1,1.6,4.1],trims,base);
-  torus(add(depart,[0,-.5,0]),3.5,.44,good,base,true);
-  sc('disc',add(stop,[0,-2.05,0]),[4.8,1.9,4.8],trims,base);
-  const fin=torus(add(stop,[0,-.65,0]),4.15,.5,win,base,true);fin.userData.dynamic=true;
-  pin(depart,'START','#b5fcd8',route);pin(stop,'FINISH','#ffd78a',route);
-  const marble=sc('ball',depart,[1.9,1.9,1.9],marbleM,route);
+  const marble=sc('ball',s.start,[1.9,1.9,1.9],marbleM,route);
   // A glowing golden marble that lights the channel around it.
   marble.add(halo(0xffc35a,7.5,.8));const shine=new T.PointLight(0xffb84d,2.2,46,1.6);marble.add(shine);
   torus([0,0,0],.92,.055,m(0xffe8c1),marble).rotation.y=.64;
@@ -421,7 +410,7 @@ export function buildBiome(key){
    }
    return {frame,bar,wings};
   });
-  const out={route,base,fin,marble,gates,shutters,show};stageRoutes.set(s.id,out);return out;
+  const out={route,base,marble,gates,shutters,show};stageRoutes.set(s.id,out);return out;
  }
  function activate(s){
   overview.visible=!s;outlines.forEach((o,i)=>o.visible=!s||i!==s.index);
@@ -431,7 +420,9 @@ export function buildBiome(key){
  }
  // Show another level's track too (the next section of a Full Biome Run), without its marble.
  function reveal(s){const r=routeFor(s);r.route.visible=true;r.marble.visible=false;return r;}
- function update(s,run,r,t,camera){
+ const drawDrop=dropScene(key,S);
+ function update(s,run,r,t,camera,reduced=false){
+  drawDrop(s&&run?run:{mode:'map'},reduced);
   for(const o of atmosphere)if(!s||o.i<0||Math.abs(o.i-s.index)<=1)o.update(t,s);
   if(!run||!r)return;
   r.shutters.forEach((gate,i)=>{
@@ -450,7 +441,7 @@ export function buildBiome(key){
   });
   if(r.show)updateShowcase(r.show,run,t,camera);
   r.marble.position.copy(V(run.pos));r.marble.rotation.set(t*2.8,t*1.57,run.pos[0]*.35);
-  r.fin.scale.setScalar(run.mode==='won'?1+.13*Math.sin(t*9):1);
+
   r.gates.forEach(({at,pivot,jaws,axle,catcher,wheel,buckets},i)=>{
    const active=run.mode==='gate'&&run.segment===i,g=s.gates[i],axis=run.axes[i];
    axle.rotation.z=wheel?wheel.angle+axis.x*Math.PI*2:axis.x*6.28+axis.pulse*.42;

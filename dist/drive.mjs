@@ -1,3 +1,4 @@
+import {dropFrom} from './drop.mjs';
 import {Run,clamp,add,move} from './trail.mjs';
 import {createShowcase,showcaseType,SHOWCASE_BUDGET} from './showcase.mjs';
 
@@ -41,7 +42,7 @@ export class Machine extends Run{
  }
  get stars(){return this.mode!=='won'?0:this.usedCheckpoint?1:this.elapsed<=this.target?3:2;}
  reset(){
-  super.reset();this.down=false;this.boarded=false;this.flight=null;this.shutter=0;
+  super.reset();this.drop=null;this.down=false;this.boarded=false;this.flight=null;this.shutter=0;
   this.show=null;this.route=this.route||'main';this.routeTaken=null;
   this.axes=this.cfg.gates.map((g,i)=>({
    x:['wheel','tap','catch'].includes(g.drive)?(this.axes?.[i].x??i*.23%1):0,
@@ -70,6 +71,7 @@ export class Machine extends Run{
  get band(){return this.flight?[.48+this.cfg.index*.017,.94-this.cfg.index*.008]:this.gate.good}
  press(){
   if(this.down||this.mode==='fall')return;
+  if(this.mode==='lost'){this.show=null;this.drop=null;}
   if(this.mode!=='gate'&&this.mode!=='travel')super.press();
   this.down=this.held=true;
   for(const a of this.axes)a.pulse=1;
@@ -104,10 +106,16 @@ export class Machine extends Run{
   super.pass();this.flight=null;this.boarded=false;this.held=this.down;
   if(!this.cfg.checkpointAt)this.checkpoint=0;
  }
- fail(reason){super.fail(reason);this.down=false;this.flight=null;this.boarded=false;}
+ fail(reason){super.fail(reason);this.drop=dropFrom(this.cfg.key,this.fall);this.down=false;this.flight=null;this.boarded=false;}
  tick(dt){
   dt=Math.min(dt,.05);
   if(!Number.isFinite(dt)||dt<=0)return;
+  if(this.mode==='fall'){
+   this.age+=dt;this.pos=this.drop.at(this.age);
+   if(this.age>=this.drop.duration+this.drop.bounce)this.enter('lost');
+   return;
+  }
+  if(this.mode==='lost')return;
   this.shutter=clamp(this.shutter+dt*(this.down?4:-5));
   this.axes.forEach((a,i)=>{
    const g=this.cfg.gates[i];
@@ -142,7 +150,13 @@ export class Machine extends Run{
   }
   this.elapsed+=dt;this.age+=dt;
   if(this.showActive){
+   const previous=this.pos;
    this.show.tick(dt);this.pos=this.show.pos.slice();
+   if(this.show.retries){
+    // A low bubble can reset its local simulation on the same tick.
+    if(this.show.state==='rest')this.pos=previous;
+    this.fail(this.show.reason||'Missed transfer');return;
+   }
    if(this.show.result==='pass'){this.routeTaken=this.show.routeTaken;this.pass();}
    return;
   }

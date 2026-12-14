@@ -12,7 +12,8 @@ import {STEP,BASE} from './campaign-data.mjs';
 import {sample} from './trail.mjs';
 import {tex,halo,instanced,aim,merge,mat4} from './artkit.mjs';
 
-export const PLINTH={tree:330,peak:1440,reef:1190};
+import {PLINTH} from './drop.mjs';
+export {PLINTH};
 const TAU=Math.PI*2,V=p=>new T.Vector3(...p);
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
 function mapped(map,fallback,o={}){return new T.MeshStandardMaterial({map:map||null,color:map?(o.tint??0xffffff):fallback,roughness:o.roughness??.9,metalness:o.metalness??0,flatShading:!!o.flat,side:o.side??T.FrontSide,alphaTest:o.alphaTest??0,transparent:!!o.transparent,opacity:o.opacity??1,depthWrite:o.depthWrite??true,emissive:o.emissive??0x000000,emissiveIntensity:o.emissiveIntensity??1,vertexColors:!!o.vertexColors});}
