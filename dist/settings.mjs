@@ -1,8 +1,10 @@
 // Player settings, stored locally. Haptics use the native Capacitor plugin in
 // the app builds and the Vibration API where a browser supports it.
 const KEY='wilderroll-settings-1';
+// Sandboxed frames can throw on merely touching localStorage.
+const local=()=>{try{return globalThis.localStorage;}catch{return null;}};
 export const DEFAULTS={sound:true,haptics:true,reducedMotion:false,timer:true,ghost:true};
-export function loadSettings(storage=globalThis.localStorage,media=globalThis.matchMedia){
+export function loadSettings(storage=local(),media=globalThis.matchMedia){
  let stored={};
  try{stored=JSON.parse(storage?.getItem(KEY)||'{}')||{};}catch{}
  const out={...DEFAULTS};
@@ -10,7 +12,7 @@ export function loadSettings(storage=globalThis.localStorage,media=globalThis.ma
  for(const k of Object.keys(DEFAULTS))if(typeof stored[k]==='boolean')out[k]=stored[k];
  return out;
 }
-export function saveSettings(s,storage=globalThis.localStorage){
+export function saveSettings(s,storage=local()){
  try{storage?.setItem(KEY,JSON.stringify(Object.fromEntries(Object.keys(DEFAULTS).map(k=>[k,!!s[k]]))));}catch{}
 }
 const patterns={light:8,catch:12,success:[10,40,18],warning:[22]};

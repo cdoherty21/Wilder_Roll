@@ -9,6 +9,7 @@
 import {Machine} from './drive.mjs';
 import {autoPlay} from './autoplay.mjs';
 
+const safeLocal=()=>{try{return globalThis.localStorage;}catch{return null;}};
 export const CLIMB_KEY='wilderroll-climb-1';
 export const REPLAY_KEY='wilderroll-replays-1';
 export const STEP=1/60;            // fixed simulation step: recordings replay exactly
@@ -69,8 +70,8 @@ export class Climb{
 }
 
 // ---------------------------------------------------------------- records (separate from level times)
-export function loadClimbRecords(storage=globalThis.localStorage){return readJSON(storage,CLIMB_KEY);}
-export function recordClimb(records,biome,{time,assisted},storage=globalThis.localStorage){
+export function loadClimbRecords(storage=safeLocal()){return readJSON(storage,CLIMB_KEY);}
+export function recordClimb(records,biome,{time,assisted},storage=safeLocal()){
  const r=records[biome]||={clean:null,assisted:null};
  const kind=assisted?'assisted':'clean',prev=r[kind];
  const better=!prev||time<prev.time;
@@ -92,9 +93,9 @@ export class Recorder{
 }
 // A level's shape, so a recording is not replayed against a changed level.
 export const signature=s=>[['tree-1','tree-10','peak-7','peak-9','reef-4','reef-6'].includes(s.id)?'kinetic':'hollow',s.id,s.gates.length,s.paths.length,s.paths.map(p=>p.length).join('.')].join(':');
-export function loadReplays(storage=globalThis.localStorage){return readJSON(storage,REPLAY_KEY);}
+export function loadReplays(storage=safeLocal()){return readJSON(storage,REPLAY_KEY);}
 // Keep the fastest clean clear of each level.
-export function storeReplay(replays,stage,rec,{elapsed,usedCheckpoint,route},storage=globalThis.localStorage){
+export function storeReplay(replays,stage,rec,{elapsed,usedCheckpoint,route},storage=safeLocal()){
  if(usedCheckpoint)return false;
  const prev=replays[stage.id];
  if(validReplay(stage,prev)&&prev.elapsed<=elapsed)return false;

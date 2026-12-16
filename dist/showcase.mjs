@@ -13,6 +13,7 @@ import {inventions,invention} from './inventions.mjs';
 // the rest of the level are unchanged.
 import {spine} from './terrain.mjs';
 
+const safeLocal=()=>{try{return globalThis.localStorage;}catch{return null;}};
 export const SHOWCASE={...Object.fromEntries(Object.entries(inventions).map(([id,[type]])=>[id,type])),'tree-3':'chain','reef-3':'bubble','peak-1':'brace'};
 export const showcaseType=stage=>SHOWCASE[stage?.id]||null;
 import {MARBLES} from './marbles.mjs';
@@ -293,12 +294,12 @@ export const SHOWCASE_BUDGET={...Object.fromEntries(Object.values(inventions).ma
 
 // ---------------------------------------------------------------- cosmetics (local only)
 const CKEY='wilderroll-cosmetics-1';
-export function loadCosmetics(storage=globalThis.localStorage){
+export function loadCosmetics(storage=safeLocal()){
  let c={};try{c=JSON.parse(storage?.getItem(CKEY)||'{}')||{};}catch{}
  const unlocked=Array.isArray(c.unlocked)?c.unlocked.filter(k=>COSMETICS[k]):[];
  return {unlocked,equipped:unlocked.includes(c.equipped)?c.equipped:null,secretSeen:!!c.secretSeen};
 }
-export function saveCosmetics(c,storage=globalThis.localStorage){
+export function saveCosmetics(c,storage=safeLocal()){
  try{storage?.setItem(CKEY,JSON.stringify({unlocked:c.unlocked,equipped:c.equipped,secretSeen:!!c.secretSeen}));}catch{}
 }
 // Returns true if this was the first unlock (and equips it).
