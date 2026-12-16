@@ -5,8 +5,8 @@ import {inventions,invention} from './inventions.mjs';
 //
 //   tree-3 (Mushroom Steps)  'chain'  fern -> pinecone basket -> cord -> root bridge
 //                                     + optional secret route through the hollow
-//   reef-3 (Reef Grotto)     'bubble' grow a bubble; pop height picks the shelf
-//   peak-1 (Creek Bed)       'brace'  brace an ice bridge against gusting wind
+//   reef-3 (Jellyfish Gardens) 'bubble' grow a bubble; pop height picks the shelf
+//   peak-1 (Lakeside Village)  'brace'  brace an ice bridge against gusting wind
 //
 // Each controller starts at the gate point G (end of the second-last path) and
 // ends at X (start of the level's final path), so the marked start, finish and

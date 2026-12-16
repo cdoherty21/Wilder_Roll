@@ -14,7 +14,7 @@ import {sample} from './trail.mjs';
 const TAU=Math.PI*2,B=360,YB=40,NY=48;
 const STYLE={
  peak:{kd:.55,depth:300,cols:256,dy:7,bottom:-36,top:1700,H:30,lip:9},
- reef:{kd:.24,depth:150,cols:256,dy:6.5,bottom:-36,top:1574,H:30,lip:10}
+ reef:{kd:.1,depth:150,cols:256,dy:6.5,bottom:-36,top:1574,H:30,lip:10}
 };
 const wrap=a=>{a=(a+Math.PI)%TAU;if(a<0)a+=TAU;return a-Math.PI;};
 const smooth=(e0,e1,x)=>{const t=Math.max(0,Math.min(1,(x-e0)/(e1-e0)));return t*t*(3-2*t);};
@@ -94,8 +94,8 @@ function build(key,cfg){
  // How far out the benches above (th,y) pull the surface, blended over `base`.
  function want(th,y,base){
   let W=base;
-  near(th,y+3,y+st.depth,44,(q,lat)=>{
-   const dy=q.y-y,r=q.r+(key==='reef'?3:-4)+(dy-4)*st.kd,wt=(1-smooth(14,44,lat))*(1-smooth(st.depth*.6,st.depth,dy));
+  near(th,y+3,y+st.depth,key==='reef'?84:44,(q,lat)=>{
+   const dy=q.y-y,r=q.r+(key==='reef'?3:-4)+(dy-4)*st.kd,wt=(1-smooth(14,key==='reef'?84:44,lat))*(1-smooth(st.depth*.6,st.depth,dy));
    const v=base+(r-base)*wt;if(v>W)W=v;
   });
   return W;
@@ -117,11 +117,13 @@ function build(key,cfg){
   }
  }
  // Soften terraces, then re-apply the sightline limit.
- for(let pass=0;pass<2;pass++){
-  const S=R.slice();
+ // The reef gets extra vertical passes so its ledges swell like pillows instead of plates.
+ const passes=key==='reef'?5:2;
+ for(let pass=0;pass<passes;pass++){
+  const S=R.slice(),vert=key==='reef'&&pass>=2;
   for(let k=1;k<rows-1;k++)for(let c=0;c<C;c++){
    const i=k*C+c,l=k*C+(c+C-1)%C,r=k*C+(c+1)%C;
-   R[i]=Math.min(Lm[i],(S[i]*4+S[l]+S[r]+S[i-C]+S[i+C])/8);
+   R[i]=Math.min(Lm[i],vert?(S[i]*2+S[i-C]+S[i+C])/4:(S[i]*4+S[l]+S[r]+S[i-C]+S[i+C])/8);
   }
  }
  const rAt=(th,y)=>{
@@ -156,11 +158,14 @@ function shadePeak(y,ny,a,v){
 function shadeReef(y,ny,a,v){
  // Twilight violet at the seabed, rose and coral through the middle, warm sand near the light.
  const t=Math.max(0,Math.min(1,y/1540));
- const grad=t<.5?col(0x5b4a9c).lerp(col(0xd77a9a),t*2):col(0xd77a9a).lerp(col(0xf3c79a),(t-.5)*2);
+ const grad=t<.5?col(0x5b4a9c).lerp(col(0xd77a9a),t*2):col(0xd77a9a).lerp(col(0xf2a275),(t-.5)*2);
  const p1=Math.sin(5*a+y*.009)+.7*Math.sin(13*a-y*.017)+.6*v,p2=Math.sin(7*a-y*.012+2)+.5*Math.cos(17*a+y*.021);
  grad.lerp(col(0xf2a46a),smooth(.9,1.8,p1)*.45).lerp(col(0x8f6ad8),smooth(-.7,-1.7,p1)*.4).lerp(col(0x4fb49a),smooth(.8,1.5,p2)*.35);
+ // Spur-and-groove: bright coral buttresses, deep violet channels, so the eye runs up the reef, not around it.
+ const twist=a+.35*Math.sin(y*.0035),spur=Math.pow(.5+.5*Math.cos(9*twist),2.2);
+ grad.lerp(col(0x6a4fb0),(1-spur)*.32).lerp(col(0xffb07a),spur*.18);
  if(ny>.5)grad.lerp(col(REEF.sand),.35*smooth(.5,.9,ny));
- if(ny<.1)grad.lerp(col(REEF.shade),smooth(.1,-.55,ny)*.6);
+ if(ny<.1)grad.lerp(col(0xb894e8),smooth(.1,-.55,ny)*.4);
  return grad;
 }
 export function massifMesh(F,material){

@@ -9,6 +9,13 @@
 import * as T from './vendor/three.module.min.js';
 import {surface,spine,radius,width,trackingPoint,bearing} from './terrain.mjs';
 import {sculpt,massifMesh,benchMeshes,wobble} from './relief.mjs';
+// Brighten faces that look down: bounce light from below, chained after any earlier shader patch.
+function underFill(mat,k,hex){
+ const c=new T.Color(hex),prev=mat.onBeforeCompile,tag='under'+k+hex;
+ mat.onBeforeCompile=(s,r)=>{prev?.call(mat,s,r);s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  {vec3 wn=inverseTransformDirection(normal,viewMatrix);totalEmissiveRadiance+=diffuseColor.rgb*vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)})*${k}*smoothstep(.2,-.75,wn.y);}`);};
+ const key=mat.customProgramCacheKey.bind(mat);mat.customProgramCacheKey=()=>key()+tag;
+}
 import {STEP,BASE} from './campaign-data.mjs';
 import {sample} from './trail.mjs';
 import {tex,halo,instanced,aim,merge,mat4} from './artkit.mjs';
@@ -307,8 +314,11 @@ function peakWorld(key,cfg,root,atmosphere,rng,A){
  const snow=mapped(null,0xf2f8ff,{flat:true,roughness:.7});
  // One continuous mountain: meadows, granite, snowfields and a horn above the bell.
  const F=sculpt(key,cfg);
- root.add(massifMesh(F,mapped(repeatTex(tex.granite(),1,1),0xffffff,{vertexColors:true,roughness:.93})));
- for(const m of benchMeshes(F,mapped(null,0xffffff,{vertexColors:true,roughness:.9})))root.add(m);
+ const massifM=mapped(repeatTex(tex.granite(),1,1),0xffffff,{vertexColors:true,roughness:.93}),ledgeM=mapped(null,0xffffff,{vertexColors:true,roughness:.9});
+ // Snow and meadow bounce soften the rock under each terrace.
+ underFill(massifM,.32,0xdfe8ff);underFill(ledgeM,.3,0xe6ecff);
+ root.add(massifMesh(F,massifM));
+ for(const m of benchMeshes(F,ledgeM))root.add(m);
  granite.color.set(0xffffff);
  // Slope of the surface: dr/dy strongly negative means gentle ground.
  const gentle=(a,y)=>(F.rAt(a,y+6)-F.rAt(a,y-6))/12;
@@ -430,8 +440,8 @@ function reefWorld(key,cfg,root,atmosphere,rng,A){
  const coralM=mapped(null,0xffffff,{roughness:.6,flat:true});
  // One continuous reef pinnacle: limestone, coralline crusts and overhanging shelves.
  const F=sculpt(key,cfg);
- const reefRock=mapped(repeatTex(tex.porous(),1,1),0xffffff,{vertexColors:true,roughness:.85});
- const benchM=mapped(repeatTex(tex.porous(),1,1),0xffffff,{vertexColors:true,roughness:.8});
+ const reefRock=mapped(null,0xffffff,{vertexColors:true,roughness:.85});
+ const benchM=mapped(null,0xffffff,{vertexColors:true,roughness:.8});
  root.add(massifMesh(F,reefRock));
  for(const m of benchMeshes(F,benchM))root.add(m);
  const tufts=[],brains=[],fans=[],urchins=[];
@@ -457,13 +467,27 @@ function reefWorld(key,cfg,root,atmosphere,rng,A){
   mat.toneMapped=big;
   mat.onBeforeCompile=shader=>{
    shader.uniforms.uWaterTime=waterTime;
-   shader.fragmentShader='uniform float uWaterTime;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+   let frag=shader.fragmentShader;
+   // Living rock: brain-coral meanders and polyp pits in world space, faded out before they could shimmer.
+   if(big)frag=frag.replace('#include <color_fragment>',`#include <color_fragment>
+    {vec3 wp=(vec4(-vViewPosition,1.0)*viewMatrix).xyz+cameraPosition;
+     float fade=smoothstep(620.,180.,length(vViewPosition));
+     vec3 q=wp*.8;
+     float maze=sin(q.x+2.2*sin(q.y*.7+q.z*.45))+sin(q.z*1.13+2.*sin(q.x*.61-q.y*.4))+sin(q.y*.93+1.8*sin(q.z*.57+q.x*.33));
+     float line=1.-smoothstep(.08,.42,abs(maze));
+     vec3 pq=wp*2.3;float pit=smoothstep(.72,.95,(sin(pq.x)*sin(pq.y*1.1+1.)*sin(pq.z*.9+2.))*.5+.5);
+     float bloom=.5+.5*sin(wp.y*.045+sin(wp.x*.02)*2.+wp.z*.013);
+     vec3 tint=mix(vec3(1.06,.96,1.02),vec3(1.02,1.08,.98),bloom);
+     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*tint*mix(vec3(1.),vec3(.72,.6,.86),line*.5)*(1.-pit*.16),fade);}`);
+   shader.fragmentShader='uniform float uWaterTime;\n'+frag.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     vec3 reefP=(vec4(-vViewPosition,1.0)*viewMatrix).xyz+cameraPosition;
     float glint=sin(reefP.x*.065+uWaterTime)+sin(reefP.z*.098+reefP.y*.11-uWaterTime*.76);
-    float caustic=pow(max(0.,1.-abs(glint)),5.);
+    float caustic=pow(max(0.,1.-abs(glint)),5.)*smoothstep(1100.,380.,length(vViewPosition));
     totalEmissiveRadiance+=diffuseColor.rgb*(${lo}+caustic*${hi})+vec3(.015,.085,.09)*caustic;`);
   };
  }
+ // Light bounced off the sand fills the overhangs, so no shelf reads as a black slot.
+ underFill(reefRock,.55,0xffb3c8);underFill(benchM,.45,0xffc0cf);
  for(let i=0;i<10;i++){
   const tt=tufts.filter(b=>b.i===i);
   instanced(cA,coralM,tt.filter((_,k)=>k%2),root,'coral '+i);instanced(cB,coralM,tt.filter((_,k)=>!(k%2)),root,'coral b '+i);
@@ -475,7 +499,7 @@ function reefWorld(key,cfg,root,atmosphere,rng,A){
  instanced(new T.IcosahedronGeometry(1,1),mapped(null,0xffffff,{flat:true}),urchins,root,'urchins');
  // Coral gardens on the open faces of the pinnacle, clear of every sightline.
  const face=[];
- for(let k=0;k<1600;k++){
+ for(let k=0;k<3400;k++){
   const y=Math.pow(rng(),1.1)*1520,a=rng()*TAU,h=12+rng()*30;
   if(!F.open(a,y,h,h*.5))continue;
   const p=F.point(a,y,-2);
@@ -483,7 +507,7 @@ function reefWorld(key,cfg,root,atmosphere,rng,A){
  }
  // Big coral heads and table corals on the open faces between the shelves.
  const heads=[],tables=[];
- for(let k=0;k<900;k++){
+ for(let k=0;k<1700;k++){
   const y=20+rng()*1500,a=rng()*TAU,s=14+rng()*26;
   if(!F.open(a,y,s,s*1.2))continue;
   const p=F.point(a,y,s*.15);

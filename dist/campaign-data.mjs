@@ -50,28 +50,28 @@ const book={
  ['Crown of the Redwood','A full spiral past the last needles to the very top of the tree.','Crown approach','Highest needles',[[-125,65,10,'W'],[-167,70,26,'S'],[-219,76,42,'N'],[-271,70,59,'L'],[-323,62,73,'P'],[-369,54,88,'F']]]
  ],
  peak:[
- ['Creek Bed','Cross the valley creek and lift onto the first rock step.','Creek bank','Valley shelf',[[-31,78,14,'T'],[33,77,52,'I']]],
- ['Pine Slope','Use the draft beside the pines and cross a snowy shelf.','Valley shelf','Pine line',[[88,75,20,'V'],[140,76,57,'C']]],
- ['Boulderslide','Time an ice shelf and fly above the boulder field.','Pine line','Boulder ledge',[[187,83,24,'C'],[239,75,56,'V']]],
- ['Waterfall Cave','Circle behind the falls, then ride the meltwater outlet.','Boulder ledge','Falls tunnel',[[295,71,17,'T'],[354,70,41,'G'],[391,78,70,'V']]],
- ['Glacier Tongue','Step from the wet moraine onto the moving glacier.','Falls tunnel','Glacier tongue',[[372,70,16,'G'],[320,76,41,'I'],[265,71,65,'C']]],
- ['Crevasse Crossing','Lift a bridge over the first crack and thread the next.','Glacier tongue','Far crevasse rim',[[230,75,18,'I'],[183,82,44,'C'],[128,74,67,'V']]],
- ['Icefall','Pass a row of icicles and use two lifts to reach the top.','Far crevasse rim','Icefall shoulder',[[92,67,12,'G'],[32,74,33,'T'],[-21,73,55,'G'],[-79,68,76,'V']]],
- ['Wind Ridge','Use crosswinds and ridge vanes on an exposed traverse.','Icefall shoulder','Wind ridge',[[ -110,61,13,'A'],[-145,77,34,'V'],[-193,74,58,'A'],[-244,62,76,'C']]],
- ['Cornice Crossing','Cross from one overhanging snow lip to another.','Wind ridge','Summit approach',[[-269,66,12,'C'],[-317,78,34,'I'],[-365,69,57,'G'],[-420,59,76,'V']]],
- ['Summit Bell','Climb the final face and bring the marble to the bell.','Summit approach','Summit bell',[[-392,59,10,'I'],[-338,61,25,'C'],[-279,64,40,'T'],[-225,61,55,'G'],[-169,54,70,'A'],[-116,45,85,'V']]]
+ ['Lakeside Village','Roll out past the lakeside chalets and lift onto the first rock step.','Lake shore','Village terrace',[[-31,78,14,'T'],[33,77,52,'I']]],
+ ['The Flour Mill','Ride the draft beside the windmill and cross the mill race.','Village terrace','Mill shelf',[[88,75,20,'V'],[140,76,57,'C']]],
+ ['Rooftop Run','Time an ice shelf across the chalet roofs and fly the gap.','Mill shelf','Rooftop ledge',[[187,83,24,'C'],[239,75,56,'V']]],
+ ['Alpine Railway','Circle the railway cutting, then ride the meltwater to the station.','Rooftop ledge','Station platform',[[295,71,17,'T'],[354,70,41,'G'],[391,78,70,'V']]],
+ ['The Hanging Village','Step from the platforms onto houses that hang off the cliff.','Station platform','Hanging porches',[[372,70,16,'G'],[320,76,41,'I'],[265,71,65,'C']]],
+ ['Frozen Waterfall','Lift a bridge across the frozen falls and thread the next.','Hanging porches','Frozen falls rim',[[230,75,18,'I'],[183,82,44,'C'],[128,74,67,'V']]],
+ ['Avalanche Alley','Keep moving under the snow chutes and use two lifts to reach the top.','Frozen falls rim','Avalanche shoulder',[[92,67,12,'G'],[32,74,33,'T'],[-21,73,55,'G'],[-79,68,76,'V']]],
+ ['Village Above the Clouds','Cross the windy terraces of the village that floats over the clouds.','Avalanche shoulder','Cloud village',[[ -110,61,13,'A'],[-145,77,34,'V'],[-193,74,58,'A'],[-244,62,76,'C']]],
+ ['The Ancient Monastery','Pass under prayer flags from one monastery ledge to the next.','Cloud village','Monastery steps',[[-269,66,12,'C'],[-317,78,34,'I'],[-365,69,57,'G'],[-420,59,76,'V']]],
+ ['The Summit Observatory','Climb the final face and bring the marble to the observatory bell.','Monastery steps','Summit observatory',[[-392,59,10,'I'],[-338,61,25,'C'],[-279,64,40,'T'],[-225,61,55,'G'],[-169,54,70,'A'],[-116,45,85,'V']]]
  ],
  reef:[
- ['Sand Flats','Catch a bubble just above the sand, then sneak through a small shell.','Seabed','Shell garden',[[15,77,14,'B'],[68,68,52,'H']]],
- ['Shell Bed','Time the large clam and transfer onto a second bubble.','Shell garden','Pearl shelf',[[115,73,19,'H'],[166,78,53,'B']]],
- ['Reef Grotto','Pulse an anemone across the cave mouth and float out.','Pearl shelf','Grotto arch',[[214,69,24,'E'],[258,76,60,'B']]],
- ['Coral Maze','Take the outer coral ridge and climb from cup to cup.','Grotto arch','Coral crown',[[299,68,17,'H'],[348,78,39,'E'],[397,70,68,'B']]],
- ['Kelp Forest','Weave back along the kelp forest, using fronds for the handoffs.','Coral crown','Kelp canopy',[[373,65,12,'K'],[315,81,37,'K'],[257,74,66,'B']]],
- ['Jelly Lift','Catch two jellyfish moving up past the tips of the kelp.','Kelp canopy','Jelly shelf',[[231,65,17,'J'],[174,77,47,'K'],[128,74,69,'J']]],
- ['Ray Current','Use the ray to cross open water to the reef wall.','Jelly shelf','Current edge',[[94,69,12,'Y'],[35,82,33,'E'],[-14,72,55,'K'],[-60,74,76,'Y']]],
- ['Open Blue','Climb the bubble column along the outer edge of the current.','Current edge','Bluewater ledge',[[-89,64,13,'B'],[-140,79,36,'Y'],[-194,75,58,'B'],[-240,65,77,'J']]],
- ['Sunbeam Shoals','Follow the new light through a shoal to the waterline.','Bluewater ledge','Sunbeam shelf',[[-271,67,10,'Y'],[-322,83,33,'K'],[-367,75,54,'J'],[-420,63,77,'B']]],
- ['Break the Surface','Catch the strongest current and pop through the surface into daylight.','Sunbeam shelf','Surface crown',[[-387,64,8,'J'],[-330,78,23,'B'],[-271,75,38,'Y'],[-218,64,55,'E'],[-166,62,70,'J'],[-112,55,87,'B']]]
+ ['The Tide Pools','Catch a bubble out of the tide pools, then slip through a small shell.','Tide pools','Shell garden',[[15,77,14,'B'],[68,68,52,'H']]],
+ ['Seashell Village','Time the big clam by the shell houses and hand over to a second bubble.','Shell garden','Village square',[[115,73,19,'H'],[166,78,53,'B']]],
+ ['Jellyfish Gardens','Pulse an anemone through the drifting jellies and float out.','Village square','Jelly garden',[[214,69,24,'E'],[258,76,60,'B']]],
+ ['The Coral Marketplace','Take the outer ridge past the market stalls and climb from cup to cup.','Jelly garden','Market arch',[[299,68,17,'H'],[348,78,39,'E'],[397,70,68,'B']]],
+ ['Shipwreck Town','Weave back along the wreck, using kelp fronds for the handoffs.','Market arch','Shipwreck deck',[[373,65,12,'K'],[315,81,37,'K'],[257,74,66,'B']]],
+ ['Octopus Workshop','Catch two jellyfish past the octopus and its whirring gears.','Shipwreck deck','Workshop shelf',[[231,65,17,'J'],[174,77,47,'K'],[128,74,69,'J']]],
+ ['The Great Whirlpool','Use the ray to cross the edge of the whirlpool to the reef wall.','Workshop shelf','Whirlpool rim',[[94,69,12,'Y'],[35,82,33,'E'],[-14,72,55,'K'],[-60,74,76,'Y']]],
+ ['Bioluminescent Caverns','Climb the bubble column through caverns lit only by glowing life.','Whirlpool rim','Glowing ledge',[[-89,64,13,'B'],[-140,79,36,'Y'],[-194,75,58,'B'],[-240,65,77,'J']]],
+ ['The Whale Passage','Follow the slow wake of the whale through the shoal to the waterline.','Glowing ledge','Whale shelf',[[-271,67,10,'Y'],[-322,83,33,'K'],[-367,75,54,'J'],[-420,63,77,'B']]],
+ ['The Pearl Palace','Catch the strongest current and rise into the Pearl Palace at the surface.','Whale shelf','Pearl Palace',[[-387,64,8,'J'],[-330,78,23,'B'],[-271,75,38,'Y'],[-218,64,55,'E'],[-166,62,70,'J'],[-112,55,87,'B']]]
  ]
 };
 const landingAngles={tree:[-32,76,179,290,163,318,447,235,40,-133,-400],peak:[-78,61,161,267,411,251,112,-94,-260,-431,-68],reef:[-28,90,190,274,421,237,110,-78,-250,-434,-66]};

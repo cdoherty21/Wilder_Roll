@@ -648,9 +648,23 @@ function boot(){
  canvas.addEventListener('wheel',e=>{if(run)return;e.preventDefault();zoomTo=clamp(zoomTo*Math.exp(e.deltaY*.001),.72,1.55);},{passive:false});
  document.addEventListener('visibilitychange',()=>{
   prev=0;
-  if(document.hidden){releaseAll(true);touches.clear();if(run&&['travel','gate','fall'].includes(run.mode))setPaused(true);}
-  else store.refresh();
+  if(document.hidden){releaseAll(true);touches.clear();if(run&&['travel','gate','fall'].includes(run.mode))setPaused(true);sound?.suspend?.().catch(()=>{});}
+  else{store.refresh();if(sound&&settings.sound)sound.resume().catch(()=>{});}
  });
+ // Phones: the system back gesture or button steps back through the game
+ // (close a sheet, pause, leave the level, return to the title) before it leaves the app.
+ function back(){
+  if(!$('settings').hidden){$('settings').hidden=true;return true;}
+  for(const id of ['collection','feats'])if(!$(id).hidden){$(id).hidden=true;return true;}
+  if(cine||shot?.kind==='finale'){skip();return true;}
+  if(run&&!paused){setPaused(true);return true;}
+  if(run||climb){map();return true;}
+  if(!document.body.classList.contains('title')){showTitle();return true;}
+  return false;
+ }
+ const capApp=window.Capacitor?.Plugins?.App;
+ capApp?.addListener?.('backButton',()=>{if(!back())capApp.exitApp?.();});
+ capApp?.addListener?.('pause',()=>{releaseAll(true);touches.clear();if(run&&['travel','gate','fall'].includes(run.mode))setPaused(true);});
  let impacted=null;
  function frame(now){
   requestAnimationFrame(frame);if(document.hidden)return;

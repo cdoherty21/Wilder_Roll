@@ -111,3 +111,23 @@ body.play #showhint{display:block;color:var(--ivory);text-shadow:0 1px 3px #000;
 body:not(.title) #biomecopy{display:none}
 .tabs button{min-height:100px!important}
 .chip.new:after{content:"";width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 8px var(--amber)}
+
+/* ---------- phones held sideways ---------- */
+@media (orientation:landscape) and (max-height:500px){
+ body.title #title{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-content:center;justify-content:center;column-gap:5vw;row-gap:0}
+ .logo{width:min(300px,40vw);margin:0;grid-column:1;grid-row:1;align-self:end}
+ .tagline{grid-column:1;grid-row:2;margin:0;text-align:center;align-self:start;font-size:15px}
+ .tmenu{grid-column:2;grid-row:1/3;align-self:center;width:min(280px,36vw);gap:9px}
+ .tmenu button{min-height:44px;font-size:15px}
+ #t-continue{min-height:58px;font-size:18px}
+ .tfoot .plain,.tbar .chip{min-height:40px;font-size:14px}
+ /* The map: the world on the left, the level menu scrolling on the right. */
+ body:not(.play):not(.title) #layout{display:grid;grid-template-columns:minmax(0,1fr) min(46vw,400px);grid-template-areas:"scene menu";height:100svh;min-height:0}
+ body:not(.play):not(.title) #viewbox{grid-area:scene;width:auto}
+ body:not(.play):not(.title) #glass canvas{height:100svh}
+ body:not(.play):not(.title) #menu{grid-area:menu;height:100svh;overflow-y:auto;overscroll-behavior:contain;margin:0;align-self:stretch;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) 12px}
+ body:not(.play):not(.title) header{width:calc(100% - min(46vw,400px));padding-left:max(16px,env(safe-area-inset-left))}
+ body:not(.play):not(.title) .boardtag{left:max(12px,env(safe-area-inset-left))}
+ .tabs button{min-height:84px!important}
+}

@@ -12,6 +12,7 @@ import {showcaseType} from './showcase.mjs';
 import {buildShowcase,updateShowcase} from './showcase-scene.mjs';
 import {dressBiome} from './dressing.mjs';
 import {buildLiving} from './living.mjs';
+import {buildLandmarks} from './landmarks.mjs';
 import {buildWorld,PLINTH} from './diorama.mjs';
 import {tex,halo,channelGeometry,framesAlong,instanced} from './artkit.mjs';
 const V=p=>new T.Vector3(...p);
@@ -216,6 +217,7 @@ export function buildBiome(key){
  buildWorld(key,cfg,S,atmosphere,rng);
  dressBiome(key,cfg,S,atmosphere,rng);
  const living=buildLiving(key,cfg,S);
+ const landmarks=buildLandmarks(key,cfg,S);
  for(const part of S.children)part.userData.terrain=true;
  const overview=new T.Group();S.add(overview);
  const mins=cfg.stages.map(s=>s.start);
@@ -244,7 +246,7 @@ export function buildBiome(key){
  });
  let chosen=0;
  function progress(done,current){
-  chosen=current;living.setProgress(done);
+  chosen=current;living.setProgress(done);landmarks.setProgress(done);
   outlines.forEach((layer,i)=>{
    const mat=done(i)?goldTrack:i===current?cream:mistTrack;
    layer.traverse(o=>{if(o.isMesh&&(o.material===cream||o.material===goldTrack||o.material===mistTrack))o.material=mat;});
@@ -489,7 +491,7 @@ export function buildBiome(key){
  function reveal(s){const r=routeFor(s);r.route.visible=true;r.marble.visible=false;return r;}
  const drawDrop=dropScene(key,S),drift=currents(S,key);
  function update(s,run,r,t,camera,reduced=false){
-  living.update(s,run,t,reduced);
+  living.update(s,run,t,reduced);landmarks.update(t,s,run);
   if(!s)pins.forEach((p,i)=>p.scale.setScalar(i===chosen?3.2+(reduced?0:1.1*Math.sin(t*3.2)):2.8));
   drift(t,s,run,reduced);
   drawDrop(s&&run?run:{mode:'map'},reduced);
