@@ -28,6 +28,19 @@ export function launchPath(p,q,f,g){
  v[1]+=(q[1]-p[1]+24+(g?.cam?.sweep||0))*f*(1-f);
  return sweep(v,g,f);
 }
+// A risky shortcut: released high on a lift, the marble leaps over the next
+// station and lands at the start of the track after it.
+export function leapPath(from,to,f){
+ const v=move(from,to,f),d=Math.hypot(to[0]-from[0],to[2]-from[2]);
+ v[1]+=4*Math.max(26,.3*d+Math.max(0,from[1]-to[1])*.25)*f*(1-f);
+ return v;
+}
+export const LEAP_TIME=1.15;
+export function leapStart(cfg,j){const g=cfg.gates[j];return carrier(cfg.paths[j].at(-1),g,(g.shortcut.zone[0]+g.shortcut.zone[1])/2);}
+// The shared clutch is also a flywheel: holding while the marble rolls speeds
+// it up and builds strain. Past full strain the clutch slips and cannot hold
+// the arches open until it has cooled.
+export const CLUTCH={fill:2.6,cool:1.5,recover:.3,boost:.45};
 // The sliding stops must clear the marble's 1.9-unit radius.
 export function jawGap(g,x){
  const half=g.good[1]-.5;
@@ -45,6 +58,7 @@ export class Machine extends Run{
  reset(){
   super.reset();this.drop=null;this.down=false;this.boarded=false;this.flight=null;this.shutter=0;
   this.show=null;this.route=this.route||'main';this.routeTaken=null;
+  this.strain=0;this.overheated=false;this.boosting=false;this.leap=null;this.leaps=[];
   this.axes=this.cfg.gates.map((g,i)=>({
    x:['wheel','tap','catch'].includes(g.drive)?(this.axes?.[i].x??i*.23%1):0,
    v:0,pulse:0
@@ -106,14 +120,31 @@ export class Machine extends Run{
   if(cancel||this.waiting)return;
   if(['lift','pump','balance'].includes(this.gate.drive)){
    if(this.window)this.pass();
+   else if(this.inShortcut)this.jump();
    else if(this.phase>this.band[1])this.fail('Missed landing');
   }
+ }
+ get inShortcut(){
+  const z=this.mode==='gate'&&!this.showActive&&!this.inside&&this.gate.shortcut?.zone;
+  return !!z&&this.boarded&&this.phase>=z[0]&&this.phase<=z[1];
+ }
+ jump(){
+  const j=this.segment,from=this.pos.slice();
+  this.leap={gate:j,from,to:this.cfg.paths[j+2][0].slice(),age:0};this.leaps.push(j);
+  this.flight=null;this.boarded=false;this.held=false;this.enter('leap');
+ }
+ land(){
+  const j=this.leap.gate;this.leap=null;
+  this.segment=j+2;this.offset=null;this.action={gate:j,age:0,value:this.phase};
+  const cp=this.cfg.checkpointAt;
+  if(cp&&this.cfg.gates.length>3&&!this.checkpoint&&this.segment>=cp)this.checkpoint=this.segment;
+  this.held=this.down;this.enter('travel');
  }
  pass(){
   super.pass();this.flight=null;this.boarded=false;this.held=this.down;
   if(!this.cfg.checkpointAt)this.checkpoint=0;
  }
- fail(reason){super.fail(reason);this.drop=dropFrom(this.cfg.key,this.fall);this.down=false;this.flight=null;this.boarded=false;}
+ fail(reason){this.leap=null;super.fail(reason);this.drop=dropFrom(this.cfg.key,this.fall);this.down=false;this.flight=null;this.boarded=false;}
  tick(dt){
   dt=Math.min(dt,.05);
   if(!Number.isFinite(dt)||dt<=0)return;
@@ -123,7 +154,20 @@ export class Machine extends Run{
    return;
   }
   if(this.mode==='lost')return;
-  this.shutter=clamp(this.shutter+dt*(this.down?4:-5));
+  if(this.mode==='leap'){
+   this.age+=dt;this.elapsed+=dt;
+   const f=clamp(this.age/LEAP_TIME);this.pos=leapPath(this.leap.from,this.leap.to,f*f*(3-2*f)*.35+f*.65);
+   if(f>=1)this.land();
+  }
+  // Flywheel: boost while rolling with the clutch held; strain slips the clutch.
+  const rolling=this.mode==='travel';
+  this.boosting=rolling&&this.down&&!this.overheated;
+  if(this.boosting){
+   this.strain=Math.min(1,this.strain+dt/CLUTCH.fill);
+   if(this.strain>=1){this.overheated=true;this.boosting=false;}
+  }else if(!(this.down&&rolling))this.strain=Math.max(0,this.strain-dt/CLUTCH.cool);
+  if(this.overheated&&this.strain<=CLUTCH.recover)this.overheated=false;
+  this.shutter=clamp(this.shutter+dt*(this.down&&!this.overheated?4:-5));
   this.axes.forEach((a,i)=>{
    const g=this.cfg.gates[i];
    if(g.bore)return;
@@ -142,11 +186,13 @@ export class Machine extends Run{
     a.x=clamp(a.x+dt*(this.down?speed*(dock?.67:1):-.74),0,.78);
    }
   });
+  if(this.mode==='leap')return;
   if(this.mode!=='gate'){
    const crossing=this.approaching;
+   if(this.boosting)this.age+=dt*CLUTCH.boost;
    super.tick(dt);
    if(crossing&&!this.approaching&&this.shutter<.85){
-    this.fail('Closed arch');
+    this.fail(this.overheated?'Clutch slipped':'Closed arch');
     return;
    }
    this.held=this.down;

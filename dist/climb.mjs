@@ -12,7 +12,8 @@ import {autoPlay} from './autoplay.mjs';
 export const CLIMB_KEY='wilderroll-climb-1';
 export const REPLAY_KEY='wilderroll-replays-1';
 export const STEP=1/60;            // fixed simulation step: recordings replay exactly
-const REPLAY_VERSION=1;
+// v2: the clutch flywheel and shortcuts changed how held inputs play out.
+const REPLAY_VERSION=2;
 
 const readJSON=(storage,key)=>{try{return JSON.parse(storage?.getItem(key)||'{}')||{};}catch{return {};}};
 const writeJSON=(storage,key,v)=>{try{storage?.setItem(key,JSON.stringify(v));}catch{}};
@@ -96,7 +97,7 @@ export function loadReplays(storage=globalThis.localStorage){return readJSON(sto
 export function storeReplay(replays,stage,rec,{elapsed,usedCheckpoint,route},storage=globalThis.localStorage){
  if(usedCheckpoint)return false;
  const prev=replays[stage.id];
- if(prev&&prev.sig===signature(stage)&&prev.elapsed<=elapsed)return false;
+ if(validReplay(stage,prev)&&prev.elapsed<=elapsed)return false;
  replays[stage.id]=rec.toJSON(elapsed,route);writeJSON(storage,REPLAY_KEY,replays);return true;
 }
 export function applyInput(m,kind){

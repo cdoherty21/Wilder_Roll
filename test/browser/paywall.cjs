@@ -15,7 +15,7 @@ const {chromium}=require('playwright');
    restore:async()=>({productId:'full_game_unlock',owned,verified:owned}),
    purchase:async()=>{owned=true;return {state:'purchased',productId:'full_game_unlock',owned:true,verified:true};}}}};
  });
- await p.goto(process.argv[2]||'http://localhost:8000/');await p.waitForFunction(()=>window.wilder?.debug);await p.waitForTimeout(800);
+ await p.goto(process.argv[2]||'http://localhost:8000/');await p.waitForFunction(()=>window.wilder?.debug);await p.tap('#t-explore');await p.waitForTimeout(800);
  const lockedCount=await p.$$eval('#levels .locked',e=>e.length);
  await p.tap('#levels button[data-i="5"]');await p.waitForTimeout(400);
  const pw=await p.evaluate(()=>({enterHidden:document.getElementById('enter').hidden,buy:document.getElementById('buy').textContent}));

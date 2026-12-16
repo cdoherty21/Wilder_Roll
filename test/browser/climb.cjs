@@ -18,7 +18,7 @@ const IDS={tree:'tree',reef:'reef',peak:'peak'};
  if(what!=='top')await ctx.addInitScript(s=>{if(!localStorage.getItem('smallwonders-campaign-2'))localStorage.setItem('smallwonders-campaign-2',s);},JSON.stringify(old));
  const p=await ctx.newPage();
  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
- await p.goto(url);await p.waitForFunction(()=>window.wilder?.debug);
+ await p.goto(url);await p.waitForFunction(()=>window.wilder?.debug);await p.click('#t-explore');
  await p.click('#b-'+biome);await p.waitForTimeout(300);
  const log=[];const t0=Date.now();
  const shot=async name=>{await p.screenshot({path:`${shotDir}/${scenario}-${name}.png`});log.push(`shot ${name} @${((Date.now()-t0)/1000).toFixed(1)}s`);};

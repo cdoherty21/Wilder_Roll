@@ -22,10 +22,42 @@ body.play #legacy{display:none}body.play #viewbox{touch-action:none;user-select:
 
 
 
-</style><link rel="stylesheet" href="atelier.css"><body data-biome="tree"><div class="app">
+</style><link rel="stylesheet" href="atelier.css"><link rel="stylesheet" href="storybook.css"><body data-biome="tree" class="title"><div id="title" aria-label="Wilder Roll title screen">
+<div class="tbar"><button id="t-count" type="button" class="chip" aria-label="Marble collection"><i class="mini"></i><b>1</b><span>/8</span></button><button id="t-set" type="button" class="round" aria-label="Settings">⚙</button></div>
+<div class="logo" role="img" aria-label="Wilder Roll">
+<svg viewBox="0 0 560 300" aria-hidden="true">
+<defs>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d99a5c"/><stop offset=".45" stop-color="#a8622f"/><stop offset=".55" stop-color="#8a4a22"/><stop offset="1" stop-color="#743E28"/></linearGradient>
+<linearGradient id="grain" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff3d6" stop-opacity=".0"/><stop offset=".5" stop-color="#fff3d6" stop-opacity=".35"/><stop offset="1" stop-color="#fff3d6" stop-opacity="0"/></linearGradient>
+<radialGradient id="gold" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff6d0"/><stop offset=".3" stop-color="#FFCA58"/><stop offset=".75" stop-color="#D9A441"/><stop offset="1" stop-color="#7a4a10"/></radialGradient>
+<filter id="lift" x="-10%" y="-10%" width="120%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#06140f" flood-opacity=".65"/></filter>
+<g id="leaf"><path d="M0 0C6-9 17-11 24-8 19 0 9 6 0 0Z" fill="#6fa24f"/><path d="M0 0 20-7" stroke="#2f5a2a" stroke-width="1.2" fill="none"/></g>
+</defs>
+<g class="squirrel" aria-hidden="true"><path d="M0 0c4-6 12-7 17-3 2-5 8-6 10-2-3 0-4 2-3 4 3 3 1 8-4 8H6c-2 4-7 4-8 0 1-1 3-1 4-2C-3 4-6-2-2-8c4-5 10-3 9 1-3-1-6 0-7 7Z" fill="#743E28"/></g>
+<g filter="url(#lift)" class="letters">
+<text x="280" y="122" text-anchor="middle" class="w1">WILDER</text>
+<text x="280" y="122" text-anchor="middle" class="w1 sheen" fill="url(#grain)">WILDER</text>
+<text x="196" y="262" text-anchor="middle" class="w2">R</text>
+<text x="414" y="262" text-anchor="middle" class="w2">LL</text>
+</g>
+<g class="marble"><circle r="44" fill="url(#gold)"/><ellipse cx="-14" cy="-17" rx="13" ry="8" fill="#fffbe8" opacity=".7"/><circle r="44" fill="none" stroke="#7a4a10" stroke-width="2" opacity=".5"/></g>
+<use href="#leaf" transform="translate(96 54) rotate(-35)"/><use href="#leaf" transform="translate(100 60) rotate(10) scale(.8)"/>
+<use href="#leaf" transform="translate(470 120) rotate(150) scale(.9)"/><use href="#leaf" transform="translate(466 126) rotate(200) scale(.7)"/>
+<use href="#leaf" transform="translate(150 270) rotate(170) scale(.8)"/><use href="#leaf" transform="translate(482 248) rotate(-20) scale(.85)"/>
+</svg></div>
+<p class="tagline">A world in motion</p>
+<nav class="tmenu" aria-label="Main menu">
+<button id="t-continue" type="button" class="brass"><span>▶&nbsp; Continue</span><small id="t-where">Redwood · Level 1</small></button>
+<button id="t-explore" type="button" class="wood">Explore Worlds</button>
+<button id="t-collection" type="button" class="wood">Marble Collection</button>
+</nav>
+<div class="tfoot"><button id="t-feats" type="button" class="plain">🏆 Achievements</button><button id="t-sound" type="button" class="plain" role="switch" aria-checked="true">🔊 Sound</button></div>
+</div>
+<div class="app">
 <header><div><div class="kicker">The mechanical wilds</div><h1 id="head">Wilder Roll</h1></div><div class="hbtns"><button id="mapbtn" hidden>Map &amp; levels</button><button id="setbtn" aria-label="Settings">⚙</button></div></header>
 <main id="layout">
 <section id="menu" class="sheet" aria-label="Campaign selection">
+<button id="backtitle" type="button" class="plain back">‹ Title</button><div class="kicker worldkick">Explore worlds</div>
 <div class="tabs" role="tablist" aria-label="Biome"><button role="tab" id="b-tree" aria-selected="true"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M6 26 16 16H11L20 6 29 16H24L34 26H6M20 12V30M14 21 20 25 26 21M5 11 6 9 7 11 6 13ZM31 7h4M33 5v4"/></svg>Redwood</button><button role="tab" id="b-peak" aria-selected="false"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M2 27 15 8 24 21 29 14 39 27ZM9 17 15 19 19 14M24 21 20 27M24 8a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/></svg>Mountain</button><button role="tab" id="b-reef" aria-selected="false"><svg viewBox="0 0 40 32" aria-hidden="true"><path d="M20 28V7M9 28h22M20 22 9 16V9M9 16 4 15V12M20 16 27 11V6M20 25 32 19V12M32 19 37 15V10M20 12 15 10V6M11 5a2 2 0 1 0-4 0 2 2 0 1 0 4 0"/></svg>Coral Reef</button></div>
 <p id="biomecopy"></p><div class="axis"><span>Select level</span><span id="count"></span></div>
 <ol id="levels" aria-label="Ten numbered levels"></ol>
@@ -37,7 +69,7 @@ body.play #legacy{display:none}body.play #viewbox{touch-action:none;user-select:
 <button id="routechip" type="button" hidden aria-pressed="false"></button><div id="toast" role="status" hidden></div><div id="offer" class="sheet" role="dialog" aria-labelledby="offertext" hidden><p id="offertext"></p><button id="offerwatch" type="button">Watch the Climb</button><button id="offerclose" type="button" class="ghost">Not now</button></div>
 <div id="cinetag" hidden></div>
 <canvas id="field" tabindex="0" aria-label="3D world. Drag to orbit; arrow keys work when focused."></canvas><div class="boardfoot">Drag to orbit · Scroll to zoom</div></div>
-<div id="hud" hidden><div id="stats"><span id="runlabels" role="status"></span><span id="runclock">0.0 s</span></div><div id="dots" aria-hidden="true"></div><p id="showhint" aria-live="polite"></p><div id="climbbtns" hidden><button id="retrysection" type="button">Retry section · assisted (Space)</button><button id="restartclimb" type="button">Restart from bottom (R)</button></div>
+<div id="hud" hidden><div id="clutch" hidden aria-hidden="true"><i></i><span>Clutch</span></div><div id="stats"><span id="runlabels" role="status"></span><span id="runclock">0.0 s</span></div><div id="dots" aria-hidden="true"></div><p id="showhint" aria-live="polite"></p><div id="climbbtns" hidden><button id="retrysection" type="button">Retry section · assisted (Space)</button><button id="restartclimb" type="button">Restart from bottom (R)</button></div>
 </div>
 </section>
 </main>
@@ -47,6 +79,9 @@ body.play #legacy{display:none}body.play #viewbox{touch-action:none;user-select:
 <button id="set-haptics" class="switch" role="switch" type="button">Haptics <b>On</b></button>
 <button id="set-motion" class="switch" role="switch" type="button">Reduced motion <b>Off</b></button>
 <button id="set-timer" class="switch" role="switch" type="button">Show timer <b>On</b></button>
-<button id="set-finish" class="switch" type="button" hidden>Marble finish <b>Classic</b></button>
+<button id="set-ghost" class="switch" role="switch" type="button">Ghost of your best run <b>On</b></button>
+<button id="set-finish" class="switch" type="button">Marble <b>Ember Glow</b></button>
 <button id="set-restore" type="button" hidden>Restore purchases</button><p id="setmsg" role="status"></p>
-<button id="setclose" type="button">Done</button></div></div><p id="legacy"><a href="prototypes.html">Original three bonus routes</a> · <a href="diner.html">Diner machine</a></p></div><script type="module" src="campaign.mjs"></script></body></html>
+<button id="setclose" type="button">Done</button></div></div><div id="collection" class="overlay" role="dialog" aria-modal="true" aria-labelledby="coltitle" hidden><div class="card wide"><h2 id="coltitle">Marble Collection</h2><p id="colnote" class="note"></p><div id="marblegrid" role="list"></div><button id="colclose" type="button">Done</button></div></div>
+<div id="feats" class="overlay" role="dialog" aria-modal="true" aria-labelledby="feattitle" hidden><div class="card wide"><h2 id="feattitle">Achievements</h2><p id="featnote" class="note"></p><ul id="featlist"></ul><button id="featclose" type="button">Done</button></div></div>
+<p id="legacy"><a href="prototypes.html">Original three bonus routes</a> · <a href="diner.html">Diner machine</a></p></div><script type="module" src="campaign.mjs"></script></body></html>

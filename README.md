@@ -17,6 +17,15 @@ On macOS/Linux, replace `py` with `python3`. Then open [localhost:8000](http://l
 - **Pause:** Esc / P or the ❚❚ button. **Restart:** R or the ↻ button. Settings (⚙) has sound, haptics, reduced motion and the timer.
 - Progress and best times are stored in the current browser.
 
+### Title screen, shortcuts, hidden marbles and the ghost
+
+- **Title screen:** the game opens on a living title over the world, where a golden marble climbs the biome on its own. **Continue** picks up at the next level; **Explore Worlds** opens the world cards and levels; **Marble Collection** swaps marbles; **Achievements** and **Sound** sit at the bottom. On the map, cleared sections glow gold, the chosen level pulses and unexplored sections are misted.
+- **Shared clutch:** holding the action while the marble rolls spins the flywheel and speeds the marble up, filling the *Clutch* gauge. At full strain it slips: the boost stops and arches won't open until it cools. Let go to cool it.
+- **Risky shortcuts (4 per world, levels 3, 5, 7 and 9):** on the lift with the gold ring, keep holding past the lit band and let go at the ring to leap over the next station. Let go between the band and the ring, or hold too long, and the marble falls.
+- **Hidden marbles (one per world):** *Amber Acorn* (Redwood, look around), *Glacier Glass* (Mountain, take a bold shortcut) and *Moon Pearl* (Coral Reef, spot a sleeping clam, then take the shortcut). Clearing all 10 levels of a world also earns its marble. Marbles are equipped from the Marble Collection (Settings → Marble opens it too).
+- **Ghost:** your best clean clear of a level races you as a translucent marble. Turn it off in Settings → *Ghost of your best run*.
+- See [docs/VISION_ROADMAP.md](docs/VISION_ROADMAP.md) for what is planned next for the living-world redesign.
+
 ### Showcase levels and extra modes
 
 Every section ends in a distinct mechanical puzzle. The 27 controllers in `dist/inventions.mjs` are drawn by `dist/sculptures.mjs`. The remaining three are described below. Supporting transfers share a clutch and use shaped cams. The lighting sequence is in `dist/light.mjs`.
@@ -53,9 +62,10 @@ See [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for Android signing, 
 - `dist/trail.mjs`: shared marble simulation.
 - `dist/showcase.mjs` + `dist/showcase-scene.mjs`: the three showcase mechanisms (logic and 3D). `dist/climb.mjs`: Full Biome Run, records, input recording/replay and Watch the Climb. `dist/finale.mjs`: signature finishes. `dist/sound.mjs`: procedural sounds. `dist/autoplay.mjs`: the authored player.
 - `dist/store.mjs`: full-game entitlement (free levels, store bridge). `dist/settings.mjs`: settings and haptics.
+- `dist/marbles.mjs` (the collection), `dist/secrets.mjs` (hidden marbles), `dist/living.mjs` (inhabitants), `dist/music.mjs` (procedural soundtrack), `dist/storybook.css` (title screen and identity). Fonts in `dist/fonts` are under the SIL Open Font License.
 - `android/app/src/main/java/.../WilderStorePlugin.java` and `ios/App/App/WilderStorePlugin.swift`: Google Play Billing / StoreKit 2.
 - `dist/prototypes.html` and `dist/diner.html`: the original prototypes.
 
-With Node.js installed, run `npm test`. Browser playtests (optional, need Playwright): `node test/browser/playthrough.cjs http://localhost:8000/ tree 0`, `node test/browser/paywall.cjs`, `node test/browser/showcase.cjs http://localhost:8000/ hollow .` (also `chain-safe`, `chain-risky`, `chain-miss`, `bubble-low`, `bubble-high`, `brace-ok`, `brace-fail`) and `node test/browser/climb.cjs http://localhost:8000/ run-tree .` (also `watch-<biome>`, `top-<biome>`). Third-party notices for the bundled renderer are in `dist/vendor`.
+With Node.js installed, run `npm test`. Browser playtests (optional, need Playwright; they start from the title screen via Explore Worlds): `node test/browser/playthrough.cjs http://localhost:8000/ tree 0`, `node test/browser/paywall.cjs`, `node test/browser/showcase.cjs http://localhost:8000/ hollow .` (also `chain-safe`, `chain-risky`, `chain-miss`, `bubble-low`, `bubble-high`, `brace-ok`, `brace-fail`) and `node test/browser/climb.cjs http://localhost:8000/ run-tree .` (also `watch-<biome>`, `top-<biome>`). Third-party notices for the bundled renderer are in `dist/vendor`.
 
 The private hosted game is deployed separately from this repository.

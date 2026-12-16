@@ -15,7 +15,9 @@ import {spine} from './terrain.mjs';
 
 export const SHOWCASE={...Object.fromEntries(Object.entries(inventions).map(([id,[type]])=>[id,type])),'tree-3':'chain','reef-3':'bubble','peak-1':'brace'};
 export const showcaseType=stage=>SHOWCASE[stage?.id]||null;
-export const COSMETICS={heartwood:{name:'Heartwood',hint:'Finish Mushroom Steps through the hollow'}};
+import {MARBLES} from './marbles.mjs';
+// Every marble but the classic one has to be earned.
+export const COSMETICS=Object.fromEntries(Object.entries(MARBLES).filter(([k])=>k!=='classic').map(([k,m])=>[k,{name:m.name,hint:m.how}]));
 
 const clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x;
 const add=(p,q,k=1)=>[p[0]+q[0]*k,p[1]+q[1]*k,p[2]+q[2]*k];

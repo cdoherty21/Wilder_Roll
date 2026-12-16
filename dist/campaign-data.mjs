@@ -2,6 +2,8 @@ import {gallery} from './passage.mjs';
 import {bend,width,radius} from './terrain.mjs';
 import {mix} from './trail.mjs';
 export const STEP=154, BASE=12;
+export const SHORTCUT_LEVELS=[2,4,6,8];
+const HOLD=['lift','pump','balance'];
 const nameData={
  tree:['Redwood','The forest floor to the highest needles',0xffcf85,0x78ac6c],
  peak:['Alpine Mountain','The pine foothills to the snowy summit',0xc5ecff,0x8dbad7],
@@ -144,6 +146,13 @@ export const campaigns=Object.fromEntries(Object.entries(book).map(([key,rows])=
    g.delta=vector(paths[j].at(-1),exits[j]).map(v=>v*2);
    if(i===3&&j===3)g.bore=gallery(key,paths[j].at(-1),exits[j]);
   });
+  // Risky shortcuts: hold a lift past its lit band to the gold ring and let go
+  // there to leap over the next station. A little further and it overshoots.
+  if(SHORTCUT_LEVELS.includes(i)){
+   const last=gates.length-1,ok=j=>HOLD.includes(gates[j].drive)&&!gates[j].bore&&j+1<last&&!gates[j+1].bore;
+   const j=[1,0,2,3,4].find(n=>n<last&&ok(n));
+   if(j!==undefined)gates[j].shortcut={skip:j+1,zone:[Math.max(gates[j].good[1]+.035,.685),.755]};
+  }
   return {key,id:key+'-'+(i+1),index:i,name:title,intro,launch,arrival,
    low,high,start:paths[0][0],end:paths.at(-1).at(-1),paths,gates,exits,
    shutters:paths.map((_,j)=>i>=3&&j>=2&&j<gates.length&&(j-2)%(i>=7?2:3)===0),

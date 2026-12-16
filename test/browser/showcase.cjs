@@ -11,7 +11,7 @@ const LEVEL={chain:['tree',2],hollow:['tree',2],bubble:['reef',2],brace:['peak',
  const ctx=await b.newContext({viewport:{width:430,height:900},deviceScaleFactor:2});
  const p=await ctx.newPage();
  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
- await p.goto(url);await p.waitForFunction(()=>window.wilder?.debug);
+ await p.goto(url);await p.waitForFunction(()=>window.wilder?.debug);await p.click('#t-explore');
  const [biome,level]=LEVEL[scenario.split('-')[0]];
  await p.click('#b-'+biome);await p.click(`#levels button[data-i="${level}"]`);await p.click('#enter');
  await p.waitForTimeout(400);
@@ -82,11 +82,13 @@ const LEVEL={chain:['tree',2],hollow:['tree',2],bubble:['reef',2],brace:['peak',
   // The cosmetic must survive a reload and be equippable from Settings.
   await p.reload();await p.waitForFunction(()=>window.wilder?.debug);
   const after=await p.evaluate(()=>window.wilder.debug.cosmetics);
-  await p.click('#setbtn');await p.waitForTimeout(200);
+  // Settings → Marble opens the Marble Collection, where marbles are swapped.
+  await p.click('#t-set');await p.waitForTimeout(200);
   const label=await p.textContent('#set-finish');await shot('settings');
-  await p.click('#set-finish');const off=await p.evaluate(()=>window.wilder.debug.cosmetics.equipped);
-  await p.click('#set-finish');const on=await p.evaluate(()=>window.wilder.debug.cosmetics.equipped);
-  await p.click('#setclose');
+  await p.click('#set-finish');await p.waitForTimeout(200);await shot('collection');
+  await p.click('#marblegrid button:nth-child(1)');const off=await p.evaluate(()=>window.wilder.debug.cosmetics.equipped);
+  await p.click('#marblegrid button:nth-child(2)');const on=await p.evaluate(()=>window.wilder.debug.cosmetics.equipped);
+  await p.click('#colclose');await p.click('#t-explore');
   await p.click('#b-tree');await p.click('#levels button[data-i="0"]');await p.click('#enter');await p.waitForTimeout(1200);await shot('heartwood-marble');
   res.afterReload={cosmetics:after,settingsLabel:label.trim(),toggled:[off,on]};
  }

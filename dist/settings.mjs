@@ -1,7 +1,7 @@
 // Player settings, stored locally. Haptics use the native Capacitor plugin in
 // the app builds and the Vibration API where a browser supports it.
 const KEY='wilderroll-settings-1';
-export const DEFAULTS={sound:true,haptics:true,reducedMotion:false,timer:true};
+export const DEFAULTS={sound:true,haptics:true,reducedMotion:false,timer:true,ghost:true};
 export function loadSettings(storage=globalThis.localStorage,media=globalThis.matchMedia){
  let stored={};
  try{stored=JSON.parse(storage?.getItem(KEY)||'{}')||{};}catch{}

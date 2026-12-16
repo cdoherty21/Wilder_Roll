@@ -9,7 +9,7 @@ const [url='http://localhost:8000/',biome='tree',level='0',out]=process.argv.sli
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
  const p=await b.newPage({viewport:{width:430,height:900}});
  const errs=[];p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>{if(m.type()==='error')errs.push(m.text());});
- await p.goto(url);await p.waitForFunction(()=>window.wilder?.debug);
+ await p.goto(url);await p.waitForFunction(()=>window.wilder?.debug);await p.click('#t-explore');
  await p.click('#b-'+biome);await p.click(`#levels button[data-i="${level}"]`);await p.click('#enter');
  await p.waitForTimeout(500);
  let down=false,shots=0;

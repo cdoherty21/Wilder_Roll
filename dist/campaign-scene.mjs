@@ -2,13 +2,16 @@ import {currents} from './currents.mjs';
 import {chamber} from './gallery-scene.mjs';
 import {dropScene} from './drop-scene.mjs';
 import {massif,surface,radius,ground,shapeStage,spine,bearing,bend} from './terrain.mjs';
-import {jawGap,carrier,wheelFrame} from './drive.mjs';
+import {jawGap,carrier,wheelFrame,leapPath,leapStart} from './drive.mjs';
+import {secretPlaces} from './secrets.mjs';
+import {MARBLES} from './marbles.mjs';
 import * as T from './vendor/three.module.min.js';
 import {campaigns,polar,BASE,STEP} from './campaign-data.mjs';
 import {sample,add,pointAt,mix} from './trail.mjs';
 import {showcaseType} from './showcase.mjs';
 import {buildShowcase,updateShowcase} from './showcase-scene.mjs';
 import {dressBiome} from './dressing.mjs';
+import {buildLiving} from './living.mjs';
 import {buildWorld,PLINTH} from './diorama.mjs';
 import {tex,halo,channelGeometry,framesAlong,instanced} from './artkit.mjs';
 const V=p=>new T.Vector3(...p);
@@ -45,6 +48,9 @@ export function buildBiome(key){
  const cream=new T.MeshStandardMaterial({color:key==='reef'?0xffdf89:0xf4e4c4,roughness:.42,metalness:.02,emissive:0x3a2608,emissiveIntensity:.18});
  const brassM=new T.MeshStandardMaterial({color:0xd9a548,metalness:.78,roughness:.3});
  const marbleM=new T.MeshStandardMaterial({color:0xffc84e,emissive:0xff9a1e,emissiveIntensity:.85,metalness:.35,roughness:.22});
+ const shortGold=new T.MeshStandardMaterial({color:0xffc24a,emissive:0xff9a1e,emissiveIntensity:.9,metalness:.6,roughness:.25});
+ const shortGlow=new T.MeshBasicMaterial({color:0xffe08a,transparent:true,opacity:.7,depthWrite:false});
+ const ghostM=new T.MeshStandardMaterial({color:0xd8f2ff,emissive:0x9fd8ff,emissiveIntensity:.6,transparent:true,opacity:.38,depthWrite:false,roughness:.2});
  const turf=new T.Group();S.add(turf);
  if(key!=='tree'){
   const body=massif(key);S.add(body);
@@ -261,6 +267,7 @@ export function buildBiome(key){
  }
  buildWorld(key,cfg,S,atmosphere,rng);
  dressBiome(key,cfg,S,atmosphere,rng);
+ const living=buildLiving(key,cfg,S);
  for(const part of S.children)part.userData.terrain=true;
  const overview=new T.Group();S.add(overview);
  const mins=cfg.stages.map(s=>s.start);
@@ -277,7 +284,26 @@ export function buildBiome(key){
   });
   batch(layer);return layer;
  });
- for(let i=0;i<10;i++)sc('ball',mins[i],[2.8,2.8,2.8],gold,overview);
+ const pins=mins.map(p=>sc('ball',p,[2.8,2.8,2.8],gold,overview));
+ // The journey on the map: cleared sections glow gold, the chosen level pulses
+ // and unexplored sections sit under soft mist.
+ const goldTrack=new T.MeshStandardMaterial({color:0xffd27a,emissive:0xd9a441,emissiveIntensity:.9,roughness:.35,metalness:.3});
+ const mistTrack=new T.MeshStandardMaterial({color:0x9fb2b0,roughness:.9,transparent:true,opacity:.42});
+ const mists=cfg.stages.map(st=>{
+  const g=group([0,0,0],overview),y=(st.low+st.high)/2,[x,z]=spine(key,y);
+  for(let n=0;n<5;n++){const puff=halo(0xe8f2f0,230+n*25,.16);puff.position.set(x+Math.sin(n*2.4)*70,y-30+n*16,z+Math.cos(n*2.4)*70);g.add(puff);}
+  return g;
+ });
+ let chosen=0;
+ function progress(done,current){
+  chosen=current;living.setProgress(done);
+  outlines.forEach((layer,i)=>{
+   const mat=done(i)?goldTrack:i===current?cream:mistTrack;
+   layer.traverse(o=>{if(o.isMesh&&(o.material===cream||o.material===goldTrack||o.material===mistTrack))o.material=mat;});
+   mists[i].visible=!done(i)&&i!==current;
+   pins[i].material=done(i)?gold:i===current?win:rail;
+  });
+ }
  sc('ball',cfg.stages.at(-1).end,[3.8,3.8,3.8],win,overview);
  // The active track: a cream channel with brass collars; on the redwood, a plank deck and rope railings.
  const collarGeo=new T.TorusGeometry(2.98,.36,6,16,2.4).rotateZ(-Math.PI/2-1.2),boxGeo=new T.BoxGeometry(1,1,1),postGeo=new T.CylinderGeometry(.32,.38,1,6);
@@ -436,7 +462,7 @@ export function buildBiome(key){
   if(stageRoutes.has(s.id))return stageRoutes.get(s.id);
   const route=new T.Group(),base=new T.Group();S.add(route);route.add(base);
   s.paths.forEach((p,i)=>path(p,base,i,s));
-  const marble=sc('ball',s.start,[1.9,1.9,1.9],marbleM,route);
+  const marble=sc('ball',s.start,[1.9,1.9,1.9],marbleM,route);marble.userData.dynamic=true;
   // A glowing golden marble that lights the channel around it.
   marble.add(halo(0xffc35a,7.5,.8));const shine=new T.PointLight(0xffb84d,2.2,46,1.6);marble.add(shine);
   torus([0,0,0],.92,.055,m(0xffe8c1),marble).rotation.y=.64;
@@ -468,7 +494,42 @@ export function buildBiome(key){
    }
    return {frame,bar,wings};
   });
-  const out={route,base,marble,gates,shutters,show};stageRoutes.set(s.id,out);return out;
+  // Shortcuts: a gold ring high on the lift, a dotted leap and a landing ring.
+  const shortcuts=[];
+  s.gates.forEach((g,j)=>{
+   if(!g.shortcut)return;
+   const from=leapStart(s,j),to=s.paths[j+2][0],holder=group([0,0,0],route);
+   const ring=group(from,holder);
+   torus([0,0,0],4.4,.55,shortGold,ring);torus([0,0,0],5.6,.18,shortGlow,ring);
+   ring.lookAt(V(leapPath(from,to,.08)));ring.add(halo(0xffcc55,16,.55));
+   const dots=[];for(let n=1;n<16;n++){const d=sc('ball',leapPath(from,to,n/16),[.75,.75,.75],shortGlow,holder);dots.push(d);}
+   torus(add(to,[0,-1.2,0]),5.2,.5,shortGold,holder,true);
+   shortcuts.push({j,ring,dots});
+  });
+  // A hidden marble, and for the reef its sleeping clam.
+  let secret=null;const place=secretPlaces(s);
+  if(place){
+   const look=MARBLES[place.id],prize=group(place.prize,route);
+   const ball=sc('ball',[0,0,0],[2.3,2.3,2.3],new T.MeshStandardMaterial({color:look.light,emissive:look.light,emissiveIntensity:.55,roughness:.18,metalness:.3}),prize);
+   prize.add(halo(look.light,15,.75));prize.add(new T.PointLight(look.light,2.4,60,1.6));
+   const nest=place.spot?group(place.spot,route):null;
+   if(nest){
+    nest.rotation.y=bearing(key,place.spot);
+    if(place.mode==='look'){
+     for(let n=0;n<9;n++){const t=n/9*Math.PI*2;rod([4*Math.cos(t),-2.6,4*Math.sin(t)],[4*Math.cos(t+1.2),-1.6,4*Math.sin(t+1.2)],.5,.4,trims,nest);}
+     sc('ball',[0,-3,0],[5,1.3,5],deep,nest);
+    }else{
+     const shellM=m(0xd9b7e8,.5);sc('ball',[0,-1.5,0],[6,1.6,4.6],shellM,nest);
+     const lid=group([0,-1,-3.6],nest);sc('ball',[0,0,3.6],[6,1.4,4.6],shellM,lid);nest.userData.lid=lid;
+     for(let n=0;n<7;n++)sc('ball',polar(n*51,4.6,-1),[.5,.5,.5],gold,nest);
+     nest.add(halo(look.light,10,.35));
+    }
+   }
+   secret={...place,prize,ball,nest};
+  }
+  // The ghost of the player's best clean clear.
+  const ghost=sc('ball',s.start,[1.9,1.9,1.9],ghostM,route);ghost.add(halo(0xbfe6ff,9,.5));ghost.visible=false;ghost.renderOrder=4;
+  const out={route,base,marble,gates,shutters,show,shortcuts,secret,ghost};stageRoutes.set(s.id,out);return out;
  }
  function activate(s){
   overview.visible=!s;outlines.forEach((o,i)=>o.visible=!s||i!==s.index);
@@ -480,6 +541,8 @@ export function buildBiome(key){
  function reveal(s){const r=routeFor(s);r.route.visible=true;r.marble.visible=false;return r;}
  const drawDrop=dropScene(key,S),drift=currents(S,key);
  function update(s,run,r,t,camera,reduced=false){
+  living.update(s,run,t,reduced);
+  if(!s)pins.forEach((p,i)=>p.scale.setScalar(i===chosen?3.2+(reduced?0:1.1*Math.sin(t*3.2)):2.8));
   drift(t,s,run,reduced);
   drawDrop(s&&run?run:{mode:'map'},reduced);
   for(const o of atmosphere)if(!s||o.i<0||Math.abs(o.i-s.index)<=1)o.update(reduced?0:t,s);
@@ -499,6 +562,15 @@ export function buildBiome(key){
    });
   });
   if(r.show)updateShowcase(r.show,run,t,camera);
+  for(const c of r.shortcuts){
+   const live=run.mode==='gate'&&run.segment===c.j,hot=live&&run.inShortcut;
+   c.ring.scale.setScalar(hot?1.3+.1*Math.sin(t*20):1+.06*Math.sin(t*4));
+   c.dots.forEach((d,n)=>{d.visible=run.segment<=c.j;d.scale.setScalar(.75*(live?1+.5*Math.max(0,Math.sin(t*6-n*.6)):.8));});
+  }
+  if(r.secret){
+   const x=r.secret;x.prize.rotation.y=t*1.6;x.ball.position.y=.8*Math.sin(t*2.2);
+   if(x.nest?.userData.lid)x.nest.userData.lid.rotation.x=x.open?-1.1:-.15+.05*Math.sin(t*.8);
+  }
   r.marble.position.copy(V(run.pos));r.marble.rotation.set(t*2.8,t*1.57,run.pos[0]*.35);
 
   r.gates.forEach(({at,pivot,jaws,axle,catcher,wheel,buckets,cords,gallery},i)=>{
@@ -535,5 +607,5 @@ export function buildBiome(key){
    if(pivot.userData.clam)pivot.userData.clam.rotation.x=run.down?1.3:.18;
   });
  }
- return {S,activate,update,reveal};
+ return {S,activate,update,reveal,progress};
 }
