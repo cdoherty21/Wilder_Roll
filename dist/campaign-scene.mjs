@@ -1,7 +1,7 @@
 import {currents} from './currents.mjs';
 import {chamber} from './gallery-scene.mjs';
 import {dropScene} from './drop-scene.mjs';
-import {massif,surface,radius,ground,shapeStage,spine,bearing,bend} from './terrain.mjs';
+import {surface,radius,shapeStage,spine,bearing,bend} from './terrain.mjs';
 import {jawGap,carrier,wheelFrame,leapPath,leapStart} from './drive.mjs';
 import {secretPlaces} from './secrets.mjs';
 import {MARBLES} from './marbles.mjs';
@@ -53,9 +53,7 @@ export function buildBiome(key){
  const ghostM=new T.MeshStandardMaterial({color:0xd8f2ff,emissive:0x9fd8ff,emissiveIntensity:.6,transparent:true,opacity:.38,depthWrite:false,roughness:.2});
  const turf=new T.Group();S.add(turf);
  if(key!=='tree'){
-  const body=massif(key);S.add(body);
-  const detail=key==='peak'?tex.granite():tex.porous();
-  if(detail){body.material.map=detail.clone();body.material.map.needsUpdate=true;body.material.map.repeat.set(1,1);body.material.color.setScalar(key==='peak'?1.15:1.08);body.material.needsUpdate=true;}
+  // The Mountain and the Reef are sculpted as one continuous surface in relief.mjs (built by diorama.mjs).
   for(let i=0;i<0;i++){
    const a=i*137.5,p=polar(a,radius(key,0)+645+rng()*600,-18);
    rock(p,26+rng()*65,pick(rocks),turf,.63);
@@ -159,65 +157,15 @@ export function buildBiome(key){
    if(i===9){for(let j=0;j<17;j++)rock(polar(j*137.5,rng()*33,hi-9+rng()*9),4+rng()*11,pick(F),env,.56);}
   }
   if(key==='peak'){
-   // Rock spurs follow the same folded surface as the continuous mountain.
-   for(let j=0;j<52;j++){
-    const a=j*2.4+i*.41,y=lo+rng()*STEP,p=surface(key,a,y);
-    const size=10+rng()*Math.min(52,radius(key,y)*.075);
-    const dark=pick(rocks);
-    rock(p,size,dark,env,1.48);
-    if(y>800)rock(add(p,[0,size*.99,0]),size*.85,F[3],env,.62);
-    if(i<4){
-     for(let k=0;k<4;k++){
-      const base=surface(key,a+k*.022,y+k*3);
-      const h=22+rng()*44;
-      rod(base,add(base,[0,h,0]),2.6,1.4,B[2],env);
-      for(let tier=0;tier<3;tier++)sc('cone',add(base,[0,h*(.47+tier*.25),0]),[h*(.32-.06*tier),h*.62,h*(.32-.06*tier)],F[tier%2],env);
-     }
-    }
-   }
-   if(i>=2&&i<=5){
-    const pts=Array.from({length:17},(_,j)=>{
-     const y=lo+STEP*j/16,a=3.4+.12*Math.sin(y*.006);
-     return add(surface(key,a,y),polar(a*180/Math.PI,8,0));
-    });
-    tube(pts,11,sheer(0x7cddff,.79),env,32);
-    tube(pts.map(p=>add(p,[4,0,-8])),2,snow,env,32);
-   }
    if(i===9){
-    const [x,z]=spine(key,1576);
-    rod([x,1572,z],[x,1604,z],1.6,1.2,trims,env);
-    sc('chip',[x+10,1598,z],[13,7,1],gold,env);
+    // A pennant on the tip of the horn above the summit bell.
+    const [x,z]=spine(key,1696);
+    rod([x,1690,z],[x,1730,z],1.6,1.2,trims,env);
+    sc('chip',[x+10,1724,z],[13,7,1],gold,env);
    }
   }
   if(key==='reef'){
-   const hues=[0xff164e,0xff611c,0xf415bd,0xffbf10,0x893afa,0x00edc3].map(c=>m(c));
-   const lip=m(0xffdfaa);
-   for(let j=0;j<46;j++){
-    const a=j*2.4+i*.72,y=lo+rng()*136,p=surface(key,a,y);
-    const dye=pick(hues),size=15+rng()*20;
-    rock(p,size*1.15,pick(rocks),env,.75);
-    if(j%4===0){
-     // Horizontal table corals with pale growing edges.
-     for(let k=0;k<4;k++){
-      const q=add(p,polar(j*77+k*130,size*.65,9+k*7));
-      sc('disc',q,[size,3,size*.85],lip,env);
-      sc('disc',add(q,[0,1,0]),[size*.95,3.6,size*.81],dye,env);
-     }
-    }else if(j%4===1){
-     for(let k=0;k<6;k++){
-      const q=add(p,polar(k*60,14,0)),top=add(q,[0,22+rng()*26,0]);
-      rod(q,top,5,7,dye,env);torus(top,6,1.4,lip,env,true);
-      sc('disc',add(top,[0,.18,0]),[5,.45,5],deep,env);
-     }
-    }else{
-     const h=45+rng()*46;
-     for(const k of [-1,0,1]){
-      const fork=add(p,polar(a*57+k*65,21,h*.36));
-      rod(p,fork,7,4,dye,env);
-      coral(fork,env,30,h*.69,dye,j+k);
-     }
-    }
-   }
+   const hues=[0xff164e,0xff611c].map(c=>m(c)),lip=m(0xffdfaa);
    const shoal=group([0,0,0],env);
    for(let j=0;j<9;j++){
     const fish=group([(rng()-.5)*67,rng()*26,rng()*16],shoal);

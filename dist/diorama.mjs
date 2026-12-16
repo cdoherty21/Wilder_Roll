@@ -8,6 +8,7 @@
 // left out wherever it would roof over a lower track.
 import * as T from './vendor/three.module.min.js';
 import {surface,spine,radius,width,trackingPoint,bearing} from './terrain.mjs';
+import {sculpt,massifMesh,benchMeshes,wobble} from './relief.mjs';
 import {STEP,BASE} from './campaign-data.mjs';
 import {sample} from './trail.mjs';
 import {tex,halo,instanced,aim,merge,mat4} from './artkit.mjs';
@@ -304,42 +305,47 @@ const k3=rng=>Math.floor(rng()*3);
 function peakWorld(key,cfg,root,atmosphere,rng,A){
  const granite=mapped(repeatTex(tex.granite(),1,3),0x8a8c92,{tint:0xa4a6ac,flat:true,roughness:.92});
  const snow=mapped(null,0xf2f8ff,{flat:true,roughness:.7});
- // Granite ledges under the tracks, dusted with snow up high, with icicles.
- const ledges=[],caps=[],icicles=[],boulders=[],ledgePines=[];
- for(const c of A.candidates(15)){
-  const a=c.th,sr=Math.hypot(...[0,2].map(k=>surface(key,a,c.y)[k]-[c.cx,0,c.cz][k]));
-  const inner=sr*.97;if(c.r<inner+8||A.covered(c,inner,6,44))continue;
-  const L=c.r+4-inner,mid=inner+L/2,p=[c.cx+Math.sin(a)*mid,c.y-15,c.cz+Math.cos(a)*mid];
-  if(!A.boxClear(p,radialQuat(a),[-12.5,-32,-L/2],[12.5,12.6,L/2+1]))continue;
-  ledges.push({p,s:[20,24,L],q:radialQuat(a),i:c.i,c:[0xa9a7a2,0x9a9a9e,0xb3ada3,0x8f9196,0xa59d92,0xbab4a8][Math.floor(rng()*6)]});
-  if(c.y>860||c.y<520)caps.push({p:[p[0],c.y-3.2,p[2]],s:[20.5,2.2,L+.5],q:radialQuat(a),i:c.i,c:c.y>860?0xf3f8ff:[0x6f9a48,0x7ea852,0x5e8a3e][Math.floor(rng()*3)]});
-  if(rng()<.18){const s=5+rng()*6,rr=c.r-4;boulders.push({p:[c.cx+Math.sin(a)*rr+(rng()-.5)*8,c.y-9-rng()*6,c.cz+Math.cos(a)*rr+(rng()-.5)*8],s:[s,s*.9,s],r:[rng(),rng()*6,0],c:0x9fa0a4,i:c.i});}
-  if(c.y<1050&&rng()<.4){const h=14+rng()*14,rr=inner+L*(.12+rng()*.4);ledgePines.push({p:[c.cx+Math.sin(a)*rr,c.y-3.5,c.cz+Math.cos(a)*rr],s:[h*.55,h,h*.55],r:[0,rng()*6,0],c:[0x2f5a46,0x3b6a4c,0x24493c][Math.floor(rng()*3)],snow:c.y>600});}
-  if(c.y>900&&rng()<.5)for(let n=0;n<3;n++){const rr=c.r-2-n*5;icicles.push({p:[c.cx+Math.sin(a)*rr+(rng()-.5)*10,c.y-17,c.cz+Math.cos(a)*rr+(rng()-.5)*10],s:[1.2,6+rng()*7,1.2],r:[Math.PI,0,0],i:c.i});}
-  if(rng()<.25){const s=4+rng()*5,rr=inner+L*.2;boulders.push({p:[c.cx+Math.sin(a)*rr,c.y-3,c.cz+Math.cos(a)*rr],s:[s,s*.8,s],r:[rng(),rng()*6,0],c:c.y>880?0xeef6ff:0x9a9ca2,i:c.i});}
- }
- const lg=ledgeGeo(17),capM=mapped(null,0xffffff,{flat:true,roughness:.85});
+ // One continuous mountain: meadows, granite, snowfields and a horn above the bell.
+ const F=sculpt(key,cfg);
+ root.add(massifMesh(F,mapped(repeatTex(tex.granite(),1,1),0xffffff,{vertexColors:true,roughness:.93})));
+ for(const m of benchMeshes(F,mapped(null,0xffffff,{vertexColors:true,roughness:.9})))root.add(m);
  granite.color.set(0xffffff);
- for(let i=0;i<10;i++){
-  instanced(lg,granite,ledges.filter(b=>b.i===i),root,'ledges '+i);
-  instanced(lg,capM,caps.filter(b=>b.i===i),root,'ledge caps '+i);
-  instanced(new T.ConeGeometry(1,1,6),new T.MeshStandardMaterial({color:0xcff2ff,roughness:.15,transparent:true,opacity:.85}),icicles.filter(b=>b.i===i),root,'icicles '+i);
-  instanced(new T.IcosahedronGeometry(1,0),mapped(null,0xffffff,{flat:true}),boulders.filter(b=>b.i===i),root,'boulders '+i);
+ // Slope of the surface: dr/dy strongly negative means gentle ground.
+ const gentle=(a,y)=>(F.rAt(a,y+6)-F.rAt(a,y-6))/12;
+ const ledgePines=[],boulders=[],icicles=[];
+ // Pines, boulders and icicles along the inner side of each bench, behind the marble.
+ F.samples.forEach((q,n)=>{
+  if(!q.bench||n%5)return;
+  const [cx,cz]=spine(key,q.y),h=10+rng()*11,inner=q.r-17-h*.5-rng()*4,a=q.th+(rng()-.5)*.01;
+  // The pine model stands about 2.45 × its scale tall.
+  if(F.rAt(a,q.y)>inner+4||!F.clear(a,inner,q.y-6,h*2.45+6,h*.5+6))return;
+  const at=[cx+Math.sin(a)*inner,q.y-3.5,cz+Math.cos(a)*inner];
+  if(q.y<1000&&rng()<.45){ledgePines.push({p:at,s:[h*.55,h,h*.55],r:[0,rng()*6,0],c:[0x2f5a46,0x3b6a4c,0x24493c][Math.floor(rng()*3)],snow:q.y>640});}
+  else if(rng()<.3){const s=3+rng()*5;boulders.push({p:at,s:[s,s*.8,s],r:[rng(),rng()*6,0],c:q.y>900?0xeef6ff:0x9a9ca2,i:q.i});}
+  if(q.y>960&&rng()<.25)for(let k=0;k<3;k++){const rr=q.r+6-k*2;icicles.push({p:[cx+Math.sin(q.th+k*.004)*rr,q.y-13,cz+Math.cos(q.th+k*.004)*rr],s:[1,5+rng()*6,1],r:[Math.PI,0,0],i:q.i});}
+ });
+ // Boulders on open slopes.
+ for(let k=0;k<700;k++){
+  const y=rng()*1500,a=rng()*TAU,s=4+rng()*9;if(!F.open(a,y,s*1.2,s*1.1))continue;
+  const p=F.point(a,y,s*.2);boulders.push({p,s:[s,s*.75,s*.9],r:[rng(),rng()*6,rng()],c:y>950?0xe6eef6:[0x8d8f95,0x9a968e,0x7c8089][k%3],i:0});
  }
+ instanced(new T.IcosahedronGeometry(1,0),mapped(null,0xffffff,{flat:true}),boulders,root,'boulders');
+ instanced(new T.ConeGeometry(1,1,6),new T.MeshStandardMaterial({color:0xcff2ff,roughness:.15,transparent:true,opacity:.85}),icicles,root,'icicles');
  // Snowy pines on the rock faces and the meadow.
  const pine=merge([{g:new T.CylinderGeometry(.12,.16,.7,6),m:mat4([0,.35,0])},{g:new T.ConeGeometry(.9,1.2,8),m:mat4([0,1.1,0])},{g:new T.ConeGeometry(.7,1,8),m:mat4([0,1.6,0])},{g:new T.ConeGeometry(.48,.8,8),m:mat4([0,2.05,0])}]);
  const tips=merge([{g:new T.ConeGeometry(.5,.45,8),m:mat4([0,1.95,0])},{g:new T.ConeGeometry(.3,.35,8),m:mat4([0,2.35,0])}]);
  const pines=ledgePines.map(({snow:_,...p})=>p),snowTips=ledgePines.filter(p=>p.snow).map(({p,s,r})=>({p,s,r}));
- for(let k=0;k<1400;k++){
-  const y=Math.pow(rng(),1.25)*1180,a=rng()*TAU,p=surface(key,a,y),[cx,cz]=spine(key,y),rr=Math.hypot(p[0]-cx,p[2]-cz);
-  if(rr+20>A.inner(y)-10)continue;
-  const h=14+rng()*16,q=[cx+Math.sin(a)*(rr-2),y-2,cz+Math.cos(a)*(rr-2)];
+ // Forest on the gentle lower slopes, thinning toward the treeline.
+ for(let k=0;k<2600;k++){
+  const y=Math.pow(rng(),1.35)*1060,a=rng()*TAU,h=13+rng()*15;
+  if(gentle(a,y)>-.55||!F.open(a,y,h*2.45+4,h*.55+4)||rng()<y/1300)continue;
+  const q=F.point(a,y,-1.5);q[1]-=2;
   pines.push({p:q,s:[h*.55,h,h*.55],r:[0,rng()*6,0],c:[0x2f5a46,0x3b6a4c,0x24493c,0x4a7656][k%4]});
-  if(y>380)snowTips.push({p:q,s:[h*.55,h,h*.55],r:[0,0,0]});
+  if(y>560)snowTips.push({p:q,s:[h*.55,h,h*.55],r:[0,0,0]});
  }
  for(let k=0;k<220;k++){
   const a=rng()*TAU,rr=radius(key,0)*.9+rng()*(PLINTH.peak-radius(key,0)*.9-30),x=Math.sin(a)*rr,z=Math.cos(a)*rr,h=16+rng()*20;
-  if(!A.clearGround(x,z,h,h*.5))continue;
+  if(!A.clearGround(x,z,h*2.45,h*.5))continue;
   pines.push({p:[x,0,z],s:[h*.55,h,h*.55],r:[0,rng()*6,0],c:[0x2f5a46,0x3b6a4c,0x24493c][k%3]});
  }
  instanced(pine,mapped(null,0xffffff,{flat:true,roughness:.85}),pines,root,'pines');
@@ -353,11 +359,11 @@ function peakWorld(key,cfg,root,atmosphere,rng,A){
   while(y>to+40){
    const tierTop=y,tierBot=Math.max(to,y-130-rng()*60),a=a0+Math.sin(y*.004)*.05,pairs=[];
    for(let n=0;n<=10;n++){
-    const yy=tierTop+(tierBot-tierTop)*n/10,[cx,cz]=spine(key,yy),p=surface(key,a,yy),rr=Math.hypot(p[0]-cx,p[2]-cz)+3,w=(wide+n*.8)/rr;
+    const yy=tierTop+(tierBot-tierTop)*n/10,[cx,cz]=spine(key,yy),rr=F.rAt(a,yy)+3,w=(wide+n*.8)/rr;
     pairs.push([[cx+Math.sin(a-w)*rr,yy,cz+Math.cos(a-w)*rr],[cx+Math.sin(a+w)*rr,yy,cz+Math.cos(a+w)*rr]]);
    }
    ribbon(pairs,water,root);
-   const [cx,cz]=spine(key,tierBot),p=surface(key,a,tierBot),rr=Math.hypot(p[0]-cx,p[2]-cz)+12;
+   const [cx,cz]=spine(key,tierBot),rr=F.rAt(a,tierBot)+12;
    const pos=[cx+Math.sin(a)*rr,tierBot,cz+Math.cos(a)*rr];
    if(rr<A.inner(tierBot)-24){pools.push({p:pos,s:[wide*1.2,4,wide*.9],r:[0,a,0]});const mist=halo(0xdffcff,wide*3.4,.5);mist.position.set(...pos);root.add(mist);}
    y=tierBot-14;
@@ -366,7 +372,7 @@ function peakWorld(key,cfg,root,atmosphere,rng,A){
  instanced(new T.SphereGeometry(1,16,8),foam,pools,root,'foam pools');
  atmosphere.push({i:-1,update(t){if(water.map)water.map.offset.y=(t*1.1)%1;}});
  // The creek across the meadow to the edge of the base, with a big water wheel.
- const sa=A.clearAngle(0,40),[c0x,c0z]=spine(key,0),R0=Math.hypot(...[0,2].map(k=>surface(key,sa,0)[k]-[c0x,0,c0z][k]));
+ const sa=A.clearAngle(0,40),R0=F.rAt(sa,0);
  const d=[Math.sin(sa),0,Math.cos(sa)],sd=[d[2],0,-d[0]],pairs=[];
  for(let k=0;k<=14;k++){const rr=R0+k*(PLINTH.peak-R0)/14,wob=Math.sin(k*.9)*24,w=20+k*.8,c=[d[0]*rr+sd[0]*wob,1.5,d[2]*rr+sd[2]*wob];pairs.push([[c[0]-sd[0]*w,1.5,c[2]-sd[2]*w],[c[0]+sd[0]*w,1.5,c[2]+sd[2]*w]]);}
  const end=pairs.at(-1);for(let k=1;k<=6;k++)pairs.push(end.map(p=>[p[0]+d[0]*k*1.4,1.5-k*28,p[2]+d[2]*k*1.4]));
@@ -422,54 +428,76 @@ function coralGeo(seed,depth=2,spread=.5){
 function reefWorld(key,cfg,root,atmosphere,rng,A){
  const porous=mapped(repeatTex(tex.porous(),1,3),0x1fb9a7,{tint:0xffffff,roughness:.85});
  const coralM=mapped(null,0xffffff,{roughness:.6,flat:true});
- // Porous coral shelves under the tracks, topped with coral.
- const shelves=[],tufts=[],brains=[];
+ // One continuous reef pinnacle: limestone, coralline crusts and overhanging shelves.
+ const F=sculpt(key,cfg);
+ const reefRock=mapped(repeatTex(tex.porous(),1,1),0xffffff,{vertexColors:true,roughness:.85});
+ const benchM=mapped(repeatTex(tex.porous(),1,1),0xffffff,{vertexColors:true,roughness:.8});
+ root.add(massifMesh(F,reefRock));
+ for(const m of benchMeshes(F,benchM))root.add(m);
+ const tufts=[],brains=[],fans=[],urchins=[];
  const tuftCols=[0xff1467,0xff5a13,0x8734ff,0xff2333,0xffbc05,0x00ffbc,0xf609c7];
- for(const c of A.candidates(15)){
-  const a=c.th,sr=Math.hypot(...[0,2].map(k=>surface(key,a,c.y)[k]-[c.cx,0,c.cz][k]));
-  const inner=sr*.97;if(c.r<inner+8||A.covered(c,inner,6,40))continue;
-  const L=c.r+4-inner,mid=inner+L/2;
-  if(!A.boxClear([c.cx+Math.sin(a)*mid,c.y-14,c.cz+Math.cos(a)*mid],radialQuat(a),[-12,-29,-L/2],[12,11.6,L/2+1]))continue;
-  shelves.push({p:[c.cx+Math.sin(a)*mid,c.y-14,c.cz+Math.cos(a)*mid],s:[19,22,L],q:radialQuat(a),i:c.i,c:[0xff7250,0xec2059,0x04cbc5,0x9446f1,0xff9925,0x427afb][Math.floor(rng()*6)]});
-  if(rng()<.55){const rr=inner+L*(.1+rng()*.45),h=16+rng()*26;tufts.push({p:[c.cx+Math.sin(a)*rr,c.y-3.5,c.cz+Math.cos(a)*rr],s:[h,h,h],r:[0,rng()*6,0],c:tuftCols[Math.floor(rng()*7)],i:c.i});}
-  if(rng()<.2){const rr=inner+L*.3,s=4+rng()*5;brains.push({p:[c.cx+Math.sin(a)*rr,c.y-3.5,c.cz+Math.cos(a)*rr],s:[s,s*.7,s],c:[0xaf11e8,0xff6335,0x20de91][k3(rng)],i:c.i});}
- }
+ // Colonies on every shelf: behind the rail on the tread, and hanging off the lip.
+ F.samples.forEach((q,n)=>{
+  if(!q.bench||n%3)return;
+  const [cx,cz]=spine(key,q.y),at=(rr,dy)=>[cx+Math.sin(q.th)*rr,q.y+dy,cz+Math.cos(q.th)*rr];
+  const roll=rng();if(!F.clear(q.th,q.r-12,q.y-4,30,9))return;
+  if(roll<.42){const h=10+rng()*18;tufts.push({p:at(q.r-11-rng()*5,-3.4),s:[h,h,h],r:[0,rng()*6,0],c:tuftCols[Math.floor(rng()*7)],i:q.i});}
+  else if(roll<.6){const s=3.5+rng()*4;brains.push({p:at(q.r-10-rng()*4,-3.4),s:[s,s*.7,s],c:[0xaf11e8,0xff6335,0x20de91,0xffd04a][Math.floor(rng()*4)],i:q.i});}
+  else if(roll<.7){const s=8+rng()*10;fans.push({p:at(q.r-14,-3.4),s:[s,s,s],r:[0,q.th+Math.PI/2+(rng()-.5)*.6,0],c:[0xff5f8f,0xb36bff,0xffa04a][Math.floor(rng()*3)]});}
+  if(rng()<.08)urchins.push({p:at(q.r-8,-3),s:[2.2,2.2,2.2],c:0x2a1838});
+ });
  const lg=ledgeGeo(29),cA=coralGeo(3),cB=coralGeo(8,2,.8),dome=new T.SphereGeometry(1,14,8,0,TAU,0,Math.PI/2);
  const brainM=mapped(repeatTex(tex.porous(),2,2),0xffffff,{roughness:.7});
  // Keep the saturated pigment under bright sunlight. Caustics follow world
  // height so all colonies catch the same ripples as they travel past.
  const waterTime={value:0};
  atmosphere.push({i:-1,update(t){waterTime.value=t;}});
- for(const mat of [coralM,brainM,porous]){
-  mat.toneMapped=false;
+ for(const mat of [coralM,brainM,porous,reefRock,benchM]){
+  const big=mat===reefRock||mat===benchM,lo=big?'.05':'.19',hi=big?'.32':'.83';
+  mat.toneMapped=big;
   mat.onBeforeCompile=shader=>{
    shader.uniforms.uWaterTime=waterTime;
    shader.fragmentShader='uniform float uWaterTime;\n'+shader.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     vec3 reefP=(vec4(-vViewPosition,1.0)*viewMatrix).xyz+cameraPosition;
     float glint=sin(reefP.x*.065+uWaterTime)+sin(reefP.z*.098+reefP.y*.11-uWaterTime*.76);
     float caustic=pow(max(0.,1.-abs(glint)),5.);
-    totalEmissiveRadiance+=diffuseColor.rgb*(.19+caustic*.83)+vec3(.015,.085,.09)*caustic;`);
+    totalEmissiveRadiance+=diffuseColor.rgb*(${lo}+caustic*${hi})+vec3(.015,.085,.09)*caustic;`);
   };
  }
  for(let i=0;i<10;i++){
-  instanced(lg,porous,shelves.filter(b=>b.i===i),root,'coral shelves '+i);
   const tt=tufts.filter(b=>b.i===i);
   instanced(cA,coralM,tt.filter((_,k)=>k%2),root,'coral '+i);instanced(cB,coralM,tt.filter((_,k)=>!(k%2)),root,'coral b '+i);
   instanced(dome,brainM,brains.filter(b=>b.i===i),root,'brain coral '+i);
  }
- // Coral gardens on the pillar's face, inward of the tracks.
+ // Sea fans: flat lace discs standing on the shelves.
+ const fanGeo=new T.CircleGeometry(1,18,0,Math.PI).rotateZ(0);
+ instanced(fanGeo,mapped(null,0xffffff,{side:T.DoubleSide,roughness:.7}),fans,root,'sea fans');
+ instanced(new T.IcosahedronGeometry(1,1),mapped(null,0xffffff,{flat:true}),urchins,root,'urchins');
+ // Coral gardens on the open faces of the pinnacle, clear of every sightline.
  const face=[];
- for(let k=0;k<900;k++){
-  const y=Math.pow(rng(),1.1)*1500,a=rng()*TAU,p=surface(key,a,y),[cx,cz]=spine(key,y),rr=Math.hypot(p[0]-cx,p[2]-cz),h=18+rng()*40;
-  if(rr+h>A.inner(y)-12)continue;
-  face.push({p:[cx+Math.sin(a)*(rr-3),y-4,cz+Math.cos(a)*(rr-3)],s:[h,h,h],q:aim([Math.sin(a)*.5,1,Math.cos(a)*.5]),c:tuftCols[k%7]});
+ for(let k=0;k<1600;k++){
+  const y=Math.pow(rng(),1.1)*1520,a=rng()*TAU,h=12+rng()*30;
+  if(!F.open(a,y,h,h*.5))continue;
+  const p=F.point(a,y,-2);
+  face.push({p,s:[h,h,h],q:aim([Math.sin(a)*.6,1,Math.cos(a)*.6]),c:tuftCols[k%7]});
  }
+ // Big coral heads and table corals on the open faces between the shelves.
+ const heads=[],tables=[];
+ for(let k=0;k<900;k++){
+  const y=20+rng()*1500,a=rng()*TAU,s=14+rng()*26;
+  if(!F.open(a,y,s,s*1.2))continue;
+  const p=F.point(a,y,s*.15);
+  if(k%3)heads.push({p,s:[s,s*.75,s],r:[0,rng()*6,0],c:[0xffa24a,0xd85aa0,0x9a6bd8,0x5fc59a,0xf0c060][k%5]});
+  else{tables.push({p:[p[0],p[1]+s*.3,p[2]],s:[s*1.1,2.4,s*1.1],r:[.06,rng()*6,0],c:[0xffd36e,0xff8fa8,0x7fe0c2][k%3]});tables.push({p:[p[0],p[1],p[2]],s:[s*.18,s*.3,s*.18],c:0xc9a6d8});}
+ }
+ instanced(new T.SphereGeometry(1,16,10,0,TAU,0,Math.PI/2),brainM,heads,root,'coral heads');
+ instanced(new T.CylinderGeometry(1,.82,1,18),coralM,tables,root,'table corals');
  instanced(cA,coralM,face.filter((_,k)=>k%2),root,'face coral');instanced(cB,coralM,face.filter((_,k)=>!(k%2)),root,'face coral b');
  // Staghorn colonies fill the space inside the spiral. Reserve the entire
  // outer band for rails by sampling clearance up the length of each colony.
  const antlers=[],plates=[];
  for(let j=0;j<54;j++){
-  const a=j*2.39996,y=14+Math.floor(j/3)*80,p=surface(key,a,y),[x,z]=spine(key,y);
+  const a=j*2.39996,y=14+Math.floor(j/3)*80,p=F.point(a,y),[x,z]=spine(key,y);
   const r=Math.hypot(p[0]-x,p[2]-z);
   let room=340;
   for(let h=0;h<=280;h+=10){
@@ -511,7 +539,7 @@ function reefWorld(key,cfg,root,atmosphere,rng,A){
  for(let k=0;k<260;k++){
   const onBase=k<170,a=rng()*TAU;let p,h;
   if(onBase){const rr=R0+rng()*(RP-R0-20);p=[Math.sin(a)*rr,0,Math.cos(a)*rr];h=120+rng()*260;if(!A.clearGround(p[0],p[2],h,8))continue;}
-  else{const y=rng()*700,q=surface(key,a,y),[cx,cz]=spine(key,y),rr=Math.hypot(q[0]-cx,q[2]-cz);h=80+rng()*160;if(rr+8>A.inner(y)-14)continue;p=[cx+Math.sin(a)*(rr+2),y,cz+Math.cos(a)*(rr+2)];
+  else{const y=rng()*700,[cx,cz]=spine(key,y),rr=F.rAt(a,y);h=80+rng()*160;while(h>30&&!F.clear(a,rr+2,y,h,8))h*=.7;if(h<=30)continue;p=[cx+Math.sin(a)*(rr+2),y,cz+Math.cos(a)*(rr+2)];
    // Kelp on the face must not climb past the tracks above it.
    if(A.inner(y+h)<rr+12)h=Math.max(40,h*.4);}
   kelp.push({p,s:[10+rng()*6,h,1],r:[0,rng()*6,0]});
@@ -522,7 +550,7 @@ function reefWorld(key,cfg,root,atmosphere,rng,A){
  const brass=new T.MeshStandardMaterial({color:0xd8a446,metalness:.8,roughness:.28});
  const tubes=[];
  for(const i of [1,3,5,7]){
-  const a=A.clearAngle(i,i*47),y=cfg.stages[i].low+20,[cx,cz]=spine(key,y),q=surface(key,a,y),rr=Math.hypot(q[0]-cx,q[2]-cz)+14;
+  const a=A.clearAngle(i,i*47),y=cfg.stages[i].low+20,[cx,cz]=spine(key,y),rr=F.rAt(a,y)+14;
   if(rr+12>A.inner(y)-6)continue;
   const g=new T.Group();g.position.set(cx+Math.sin(a)*rr,y,cz+Math.cos(a)*rr);root.add(g);
   const tube=new T.Mesh(new T.CylinderGeometry(8,8,110,20,1,true),glass);tube.position.y=55;g.add(tube);
